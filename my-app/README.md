@@ -40,6 +40,8 @@ REACT_APP_ENV=local
 - Color-coded library and client action buttons (preview/edit/delete), and themed status/payment dropdowns
 - "Getting started" onboarding guide on the business profile page, toggled behind a button
 - Business profile exposes contact and logo settings; quote prefix and terms are no longer edited in the UI
+- Shared app shell (top bar, sidebar or icon rail, phone bottom navigation) around the overview, business profile, and employee payroll pages; the overview shows pipeline, outstanding, collected, and overdue figures plus recent documents
+- Responsive layout checked at phone (390px), tablet (820px), and 1024px widths against a mock API on 2026-12-06; pop-ups become full-screen sheets on phones
 - Popup close buttons and click-away return to the page the popup opened from
 - PDF downloads use lowercase filenames from the client name (e.g. `quotation-amit-06sep.pdf`) and print the business address across multiple lines in the footer
 
@@ -60,6 +62,8 @@ Share revocation is available through API service helpers but has no UI button. 
 - `src/utils/pdf.js`: PDF export
 - `src/utils/documentPdf.js`: shared on-demand jsPDF/AutoTable quotation/bill renderer; separate generation and download actions. `quotationPdf.js` retains a compatibility export.
 - `src/components/ModalOverlay.js`, `SaveStatus.js`: shared popup backdrop and save-status primitives
+- `src/components/AppShell.js`: signed-in chrome (top bar, sidebar, bottom nav); `Dashboard.js`: overview stats (`summarizeDocuments`) and recent documents
+- `src/components/StatusBadge.js`: status/payment pills
 - `api/blob-upload.js`: authenticated Vercel Blob upload authorization
 
 ## Quotation and Bill Downloads
@@ -72,13 +76,13 @@ The Business Profile page includes an optional Website field. The API normalizes
 
 ## Logo Uploads
 
-Business logos are uploaded to a public Vercel Blob store through `/api/blob/upload`. The app obtains a five-minute upload ticket from the authenticated backend and includes it in the Blob request; the Vercel function verifies it with the backend because the API session cookie is not available on the Vercel domain. JPEG, PNG, and WebP files are limited to 500 KB, and uploaded logos are displayed inside a fixed topbar frame. The Vercel project must have `BLOB_READ_WRITE_TOKEN`, which is created automatically when the Blob store is connected. Set `QUOTIFY_API_URL=https://quotify-t879.onrender.com` in Vercel so it verifies upload tickets against the deployed API.
+Business logos are uploaded to a public Vercel Blob store through `/api/blob/upload`. The app obtains a five-minute upload ticket from the authenticated backend and includes it in the Blob request; the Vercel function verifies it with the backend because the API session cookie is not available on the Vercel domain. JPEG, PNG, and WebP files are limited to 500 KB, and uploaded logos are displayed inside a fixed topbar frame. The Vercel project must have `BLOB_READ_WRITE_TOKEN`, which is created automatically when the Blob store is connected. Set `QUOTIFY_API_URL=https://quotify-i62o.onrender.com` in Vercel so it verifies upload tickets against the deployed API.
 
 The React development server alone does not run `api/blob-upload.js`; upload testing requires the Vercel function and Blob configuration. Open Edit Profile before selecting a logo, then save the profile to persist its URL.
 
 ## Deployment
 
-Deploy this directory to Vercel with `npm run build` and output directory `build`. `vercel.json` rewrites `/share/:token` to the SPA and `/api/blob/upload` to the upload function. It proxies browser `/api/*` requests to `https://quotify-t879.onrender.com`; configure the API CORS to allow the deployed frontend origin.
+Deploy this directory to Vercel with `npm run build` and output directory `build`. `vercel.json` rewrites `/share/:token` to the SPA and `/api/blob/upload` to the upload function. It proxies browser `/api/*` requests to `https://quotify-i62o.onrender.com`; configure the API CORS to allow the deployed frontend origin.
 
 ## Scripts
 

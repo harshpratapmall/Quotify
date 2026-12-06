@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import ActionIcon from './ActionIcon';
 import IconButton from './IconButton';
 import SaveStatus from './SaveStatus';
+import { avatarInitials } from '../utils/formatters';
+import businessDeskLogo from '../assets/business-desk-logo.png';
 import { createUser, listUsers, resetUserPassword, updateUserStatus } from '../services/admin';
 
 function AdminUsers({ currentUser, logout }) {
@@ -66,13 +68,13 @@ function AdminUsers({ currentUser, logout }) {
 
   return (
     <main className="admin-page user-management-page">
-      <header className="admin-header">
-        <div><p className="eyebrow">Administration</p><h1>User management</h1><p>Signed in as {currentUser.displayName || currentUser.username}.</p></div>
-        <div className="header-actions"><IconButton icon="logout" label="Log out" onClick={logout} /></div>
+      <div className="admin-topbar"><img className="business-desk-logo" src={businessDeskLogo} alt="" /><IconButton icon="logout" className="topbar-icon-action" label="Log out" onClick={logout} /></div>
+      <header className="page-header admin-header">
+        <div><p className="eyebrow">Administration</p><h1>User management</h1><p className="page-subtitle">Signed in as {currentUser.displayName || currentUser.username}. Create accounts and control who can sign in.</p></div>
       </header>
       <section className="admin-summary" aria-label="User summary"><article><span>Total users</span><strong>{users.length}</strong></article><article><span>Active</span><strong>{users.filter((user) => user.status === 'active').length}</strong></article><article><span>Inactive</span><strong>{users.filter((user) => user.status === 'inactive').length}</strong></article></section>
-      <section className="admin-card">
-        <h2>Create user</h2>
+      <section className="admin-card panel">
+        <div className="panel-heading"><div><p className="eyebrow">New account</p><h2>Create user</h2></div></div>
         <form className="admin-form" onSubmit={submitCreate}>
           <input aria-label="Username" placeholder="Username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} required />
           <input aria-label="Display name" placeholder="Display name" value={form.displayName} onChange={(event) => setForm({ ...form, displayName: event.target.value })} required />
@@ -80,13 +82,14 @@ function AdminUsers({ currentUser, logout }) {
           <button type="submit" className="primary-action" disabled={isSaving}>{isSaving ? 'Creating...' : 'Create user'}</button>
         </form>
       </section>
-      <section className="admin-card">
-        <h2>Users</h2>
-        <input className="admin-search" aria-label="Search users" placeholder="Search by name, username, role, or status" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+      <section className="admin-card panel directory-card">
+        <div className="panel-heading"><div><p className="eyebrow">Directory</p><h2>Users</h2></div></div>
+        <div className="directory-toolbar"><label className="library-search"><span className="library-search-icon" aria-hidden="true" /><input type="search" className="admin-search" aria-label="Search users" placeholder="Search by name, username, role, or status" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></label><span className="client-count">{visibleUsers.length} of {users.length}</span></div>
         <div className="admin-user-list">
           {visibleUsers.map((user) => (
             <article className="admin-user-row" key={user.id}>
-              <div><strong>{user.displayName || user.username}</strong><span>{user.username} · {user.role} · {user.status}</span></div>
+              <span className="avatar" aria-hidden="true">{avatarInitials(user.displayName || user.username)}</span>
+              <div className="record-row-info"><div className="record-title-row"><strong>{user.displayName || user.username}</strong><span className={`status-badge status-role-${user.role}`}>{user.role}</span><span className={`status-badge status-${user.status}`}>{user.status}</span></div><span>@{user.username}</span></div>
               <div className="saved-actions">
                 <button type="button" className="secondary-action compact-action" title={user.id === currentUser.id ? 'You cannot deactivate your own account' : undefined} onClick={() => toggleStatus(user)} disabled={user.id === currentUser.id || pendingUser !== null}><ActionIcon type="power" />{pendingUser === user.id ? 'Updating…' : user.status === 'active' ? 'Deactivate' : 'Activate'}</button>
                 <button type="button" className="secondary-action compact-action" onClick={() => resetPassword(user)}>Reset password</button>

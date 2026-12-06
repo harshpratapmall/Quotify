@@ -7,6 +7,7 @@ import SaveStatus from './SaveStatus';
 import UserGuide from './UserGuide';
 import { APP_ROUTES } from '../config/routes';
 import { createLogoUploadAuthorization } from '../services/businessProfile';
+import { avatarInitials } from '../utils/formatters';
 
 const MAX_LOGO_FILE_SIZE_BYTES = 500 * 1024;
 
@@ -79,134 +80,102 @@ function BusinessProfile({ profile, setProfile, saveProfile, navigate }) {
     }
   };
 
+  const initials = avatarInitials(profile.businessName, 'BD');
+  const details = [
+    { icon: 'phone', label: 'Phone', value: profile.phone },
+    { icon: 'email', label: 'Email', value: profile.email },
+    { icon: 'globe', label: 'Website', value: profile.website },
+    { icon: 'badge', label: 'GSTIN', value: profile.gstin },
+    { icon: 'pin', label: 'Address', value: profile.address, wide: true },
+  ];
+
   return (
-    <main className="admin-page business-profile-page">
-      <section className="form-card business-profile-card">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Business profile</p>
-            <h3>Make every quotation yours</h3>
-          </div>
-          <div className="header-actions">
-            <ActionButton icon={showGuide ? 'close' : 'library'} label={showGuide ? 'Hide guide' : 'User guide'} className={showGuide ? '' : 'color-link'} onClick={() => setShowGuide((open) => !open)} />
-            <IconButton icon="back" label="Back to overview" onClick={() => navigate(APP_ROUTES.home)} />
-          </div>
+    <div className="page business-profile-page">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Business profile</p>
+          <h1>Your brand on every document</h1>
+          <p className="page-subtitle">These details appear on quotations, bills, PDFs, and shared links.</p>
         </div>
+        <div className="page-header-actions">
+          <ActionButton icon={showGuide ? 'close' : 'library'} label={showGuide ? 'Hide guide' : 'User guide'} className="color-neutral" onClick={() => setShowGuide((open) => !open)} />
+          {!isEditing && <button className="primary-action" type="button" onClick={() => setIsEditing(true)}><ActionIcon type="edit" /> Edit profile</button>}
+          <IconButton icon="back" className="page-back" label="Back to overview" onClick={() => navigate(APP_ROUTES.home)} />
+        </div>
+      </header>
 
-        {!isEditing ? (
-          <div className="profile-display">
-            <div className="profile-header">
-              {profile.logoUrl && (
-                <img className="profile-logo-display" src={profile.logoUrl} alt="Business logo" />
-              )}
-              <div className="profile-info">
-                <h2>{profile.businessName || 'Your Business'}</h2>
-              </div>
+      {!isEditing ? (
+        <section className="panel profile-display">
+          <div className="profile-header">
+            {profile.logoUrl
+              ? <img className="profile-logo-display" src={profile.logoUrl} alt="Business logo" />
+              : <span className="profile-logo-fallback" aria-hidden="true">{initials}</span>}
+            <div className="profile-info">
+              <h2>{profile.businessName || 'Your Business'}</h2>
+              <p>{profile.businessName ? 'Shown as the sender on every document' : 'Add your business name to brand your documents'}</p>
             </div>
-
-            <div className="profile-details">
-              <div className="detail-group">
-                <h4>Contact Information</h4>
-                <p><strong>Phone:</strong> {profile.phone || 'Not set'}</p>
-                <p><strong>Email:</strong> {profile.email || 'Not set'}</p>
-                <p><strong>Website:</strong> {profile.website || 'Not set'}</p>
-                <p><strong>Address:</strong> {profile.address || 'Not set'}</p>
-                <p><strong>GSTIN:</strong> {profile.gstin || 'Not set'}</p>
+          </div>
+          <dl className="profile-details">
+            {details.map((detail) => (
+              <div className={`detail-group ${detail.wide ? 'full-width' : ''} ${detail.value ? '' : 'is-empty'}`} key={detail.label}>
+                <span className="detail-icon"><ActionIcon type={detail.icon} /></span>
+                <div><dt>{detail.label}</dt><dd>{detail.value || 'Not set'}</dd></div>
               </div>
-            </div>
+            ))}
+          </dl>
+          <SaveStatus message={message} />
+        </section>
+      ) : (
+        <form className="panel quotation-form profile-form" onSubmit={save}>
+          <div className="panel-heading"><div><p className="eyebrow">Edit</p><h2>Business details</h2></div></div>
+          <div className="form-grid">
+            <label>
+              Business name
+              <input value={profile.businessName || ''} onChange={(event) => change('businessName', event.target.value)} required />
+            </label>
+            <label>
+              Phone
+              <input type="tel" value={profile.phone || ''} onChange={(event) => change('phone', event.target.value)} />
+            </label>
+            <label>
+              Email
+              <input type="email" value={profile.email || ''} onChange={(event) => change('email', event.target.value)} />
+            </label>
+            <label>
+              GSTIN
+              <input value={profile.gstin || ''} onChange={(event) => change('gstin', event.target.value)} />
+            </label>
+            <label>
+              Website (optional)
+              <input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="www.example.com" value={profile.website || ''} onChange={(event) => change('website', event.target.value)} />
+            </label>
+            <label className="logo-upload">
+              Business logo (JPEG, PNG, or WebP, up to 500 KB)
+              <span className="logo-upload-row">
+                {profile.logoUrl
+                  ? <img className="profile-logo-preview" src={profile.logoUrl} alt="Business logo preview" />
+                  : <span className="profile-logo-fallback small" aria-hidden="true">{initials}</span>}
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoChange} />
+              </span>
+            </label>
+            <label className="full-width">
+              Address
+              <textarea value={profile.address || ''} onChange={(event) => change('address', event.target.value)} rows="3" />
+            </label>
+          </div>
 
-            <button className="primary-action" type="button" onClick={() => setIsEditing(true)} style={{ background: 'rgba(255, 255, 255, 0.2)', border: '1px solid rgba(255, 255, 255, 0.3)', color: 'var(--white)' }}>
-              <ActionIcon type="edit" /> Edit Profile
+          <SaveStatus message={message} />
+
+          <div className="form-actions">
+            <button className="secondary-action" type="button" onClick={() => setIsEditing(false)}>Cancel</button>
+            <button className="primary-action" type="submit" disabled={isSavingProfile || isPreparingLogo}>
+              {isSavingProfile ? 'Saving...' : isPreparingLogo ? 'Preparing logo...' : 'Save business profile'}
             </button>
           </div>
-        ) : (
-          <form className="quotation-form" onSubmit={save}>
-            <div className="form-grid">
-              <label>
-                Business name
-                <input
-                  value={profile.businessName || ''}
-                  onChange={(event) => change('businessName', event.target.value)}
-                  required
-                />
-              </label>
-
-              <label>
-                Phone
-                <input
-                  value={profile.phone || ''}
-                  onChange={(event) => change('phone', event.target.value)}
-                />
-              </label>
-
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={profile.email || ''}
-                  onChange={(event) => change('email', event.target.value)}
-                />
-              </label>
-
-              <label>
-                GSTIN
-                <input
-                  value={profile.gstin || ''}
-                  onChange={(event) => change('gstin', event.target.value)}
-                />
-              </label>
-
-              <label>
-                Website (optional)
-                <input
-                  type="text"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="www.example.com"
-                  value={profile.website || ''}
-                  onChange={(event) => change('website', event.target.value)}
-                />
-              </label>
-
-              <label>
-                Business logo (JPEG, PNG, or WebP, up to 500 KB)
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleLogoChange}
-                />
-              </label>
-
-              <label className="full-width">
-                Address
-                <textarea
-                  value={profile.address || ''}
-                  onChange={(event) => change('address', event.target.value)}
-                  rows="2"
-                />
-              </label>
-            </div>
-
-            {profile.logoUrl && (
-              <img className="profile-logo-preview" src={profile.logoUrl} alt="Business logo preview" />
-            )}
-
-            <div className="form-actions">
-              <button className="secondary-action" type="button" onClick={() => setIsEditing(false)}>
-                Cancel
-              </button>
-              <button className="primary-action" type="submit" disabled={isSavingProfile || isPreparingLogo}>
-                {isSavingProfile ? 'Saving...' : isPreparingLogo ? 'Preparing logo...' : 'Save business profile'}
-              </button>
-            </div>
-
-            <SaveStatus message={message} />
-          </form>
-        )}
-      </section>
+        </form>
+      )}
       {showGuide && <UserGuide />}
-    </main>
+    </div>
   );
 }
 

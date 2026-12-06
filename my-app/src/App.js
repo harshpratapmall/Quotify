@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AppShell from './components/AppShell';
 import Dashboard from './components/Dashboard';
 import AdminUsers from './components/AdminUsers';
 import Clients from './components/Clients';
@@ -502,20 +503,27 @@ function App() {
   if (isAdminUser(currentUser)) {
     return <AdminUsers currentUser={currentUser} logout={logout} />;
   }
-  if (pathname === APP_ROUTES.businessProfile) return <BusinessProfile profile={businessProfile} setProfile={setBusinessProfile} navigate={navigate} saveProfile={async (profile) => { const { response, data } = await saveBusinessProfile(profile); if (!response.ok) throw new Error(data?.error || 'Unable to save your profile.'); setBusinessProfile(data); return true; }} />;
-  if (pathname.startsWith('/employees/')) return <EmployeeProfile pathname={pathname} navigate={navigate} />;
+  const saveProfile = async (profile) => {
+    const { response, data } = await saveBusinessProfile(profile);
+    if (!response.ok) throw new Error(data?.error || 'Unable to save your profile.');
+    setBusinessProfile(data);
+    return true;
+  };
+
+  let page;
+  if (pathname === APP_ROUTES.businessProfile) {
+    page = <BusinessProfile profile={businessProfile} setProfile={setBusinessProfile} navigate={navigate} saveProfile={saveProfile} />;
+  } else if (pathname.startsWith('/employees/')) {
+    page = <EmployeeProfile pathname={pathname} navigate={navigate} />;
+  } else {
+    page = <Dashboard profile={businessProfile} user={currentUser} navigate={navigate} startNewDocument={startNewDocument} savedDocuments={savedDocuments} openDocument={openSavedDocument} />;
+  }
 
   return (
     <>
-      <Dashboard
-        profile={businessProfile}
-        user={currentUser}
-        pathname={pathname}
-        navigate={navigate}
-        logout={logout}
-        startNewDocument={startNewDocument}
-        savedDocuments={savedDocuments}
-      />
+      <AppShell profile={businessProfile} user={currentUser} pathname={pathname} navigate={navigate} logout={logout} startNewDocument={startNewDocument}>
+        {page}
+      </AppShell>
       <Clients pathname={pathname} navigate={navigate} startNewDocument={startNewDocument} openDocument={openSavedDocument} />
       <Employees pathname={pathname} navigate={navigate} />
       <DocumentLibraryModal pathname={pathname} documents={savedDocuments} openDocument={openSavedDocument} deleteDocument={deleteSavedDocument} startNewDocument={startNewDocument} goBack={goBack} saveStatus={saveStatus} changeStatus={changeDocumentStatus} statusBusy={statusBusy} />

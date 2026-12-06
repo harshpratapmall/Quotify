@@ -1,3 +1,6 @@
+# The live API is https://quotify-i62o.onrender.com (used by my-app/vercel.json).
+# This blueprint still names the service quotify-t879; renaming it here can make
+# a Blueprint sync create a new service instead of updating the live one.
 services:
   - type: web
     name: quotify-t879

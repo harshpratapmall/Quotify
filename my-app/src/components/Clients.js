@@ -4,9 +4,9 @@ import IconButton from './IconButton';
 import ModalOverlay from './ModalOverlay';
 import SaveStatus from './SaveStatus';
 import WorkspaceControls from './WorkspaceControls';
-import { statusLabel } from '../config/statuses';
+import StatusBadge from './StatusBadge';
 import { APP_ROUTES } from '../config/routes';
-import { currency } from '../utils/formatters';
+import { avatarInitials, currency } from '../utils/formatters';
 import { createClient, deleteClient, listClients, listClientDocuments, updateClient } from '../services/clients';
 
 const emptyClient = { name: '', phone: '', email: '', address: '', notes: '' };
@@ -118,21 +118,16 @@ if (pathname !== APP_ROUTES.clients) return null;
       </div>
       <SaveStatus message={message} />
 
-      <section className="admin-card">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Your records</p>
-            <h2>Client directory</h2>
-          </div>
-          <div className="header-actions">
-            <span className="client-count">{clients.length} {clients.length === 1 ? 'client' : 'clients'}</span>
-          </div>
+      <section className="admin-card directory-card">
+        <div className="directory-toolbar">
+          <label className="library-search"><span className="library-search-icon" aria-hidden="true" /><input type="search" aria-label="Search clients" placeholder="Search by name, phone, or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></label>
+          <span className="client-count">{clients.length} {clients.length === 1 ? 'client' : 'clients'}</span>
         </div>
-        <input className="admin-search" aria-label="Search clients" placeholder="Search by name, phone, or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
         <div className="admin-user-list">
           {clients.map((client) => (
             <article className={`admin-user-row client-row ${client.status}`} key={client.id}>
-              <div>
+              <span className="avatar" aria-hidden="true">{avatarInitials(client.name)}</span>
+              <div className="record-row-info">
                 <button type="button" className="client-name-button" onClick={() => setSelectedClient(client)}>{client.name}</button>
                 <span>{client.phone || 'No phone'}{client.email ? ` · ${client.email}` : ''}</span>
                 {client.address && <small>{client.address}</small>}
@@ -185,7 +180,7 @@ if (pathname !== APP_ROUTES.clients) return null;
         </ModalOverlay>
       )}
       {selectedClient && <ModalOverlay onClose={() => setSelectedClient(null)} portal sectionClass="client-documents-modal" sectionProps={{ 'aria-labelledby': 'client-documents-title' }}>
-          <div className="modal-actions"><div><p className="eyebrow">Client workspace</p><h2 id="client-documents-title">{selectedClient.name}</h2><p>{[selectedClient.phone, selectedClient.email].filter(Boolean).join(' · ')}</p></div><IconButton icon="close" label="Close client documents" onClick={() => setSelectedClient(null)} /></div>
+          <div className="modal-actions"><div className="modal-heading"><p className="eyebrow">Client history</p><h2 id="client-documents-title">{selectedClient.name}</h2><p>{[selectedClient.phone, selectedClient.email].filter(Boolean).join(' · ')}</p></div><IconButton icon="close" label="Close client documents" onClick={() => setSelectedClient(null)} /></div>
 <div className="client-document-actions">
             <button type="button" className="primary-action compact-action" onClick={() => startNewDocument('quotation', 'client', selectedClient)}><ActionIcon type="quotation" /> New quotation</button>
             <button type="button" className="bill-primary-action compact-action" onClick={() => startNewDocument('bill', 'client', selectedClient)}><ActionIcon type="bill" /> New bill</button>
@@ -193,7 +188,7 @@ if (pathname !== APP_ROUTES.clients) return null;
           <p className="section-text">Documents linked to this client appear here. To link older documents, edit them and select this client.</p>
           {loadingDocuments ? <p role="status">Loading documents…</p> : documentError ? <p role="alert">{documentError}</p> : ['quotation', 'bill'].map((type) => <section className="client-document-group" key={type}><h3>{type === 'bill' ? 'Bills' : 'Quotations'} <small>({documents[type]?.length || 0})</small></h3>
             {!documents[type]?.length && <p className="section-text">No linked {type === 'bill' ? 'bills' : 'quotations'} yet.</p>}
-            {documents[type]?.map((entry) => <article className="saved-quotation-card" key={entry.id}><div><strong>{entry.projectName}</strong><small>{entry.quoteDate} · {currency(entry.total)}</small><span className={`status-badge status-${entry.status || 'draft'}`}>{statusLabel(entry.status || 'draft')}{(entry.status || 'draft') !== 'cancelled' ? ` · ${statusLabel(entry.paymentStatus || 'unpaid')}` : ''}</span></div><div className="saved-actions"><IconButton icon="open" className="color-save" label={`Preview ${entry.projectName}`} onClick={() => openDocument(type, entry.id, true)} /><IconButton icon="edit" className="color-link" label={`Edit ${entry.projectName}`} onClick={() => openDocument(type, entry.id)} /></div></article>)}
+            {documents[type]?.map((entry) => <article className="saved-quotation-card" key={entry.id}><div className="library-document-info"><strong>{entry.projectName}</strong><small>{entry.quoteDate} · {currency(entry.total)}</small><span className="library-badges"><StatusBadge status={entry.status || 'draft'} />{(entry.status || 'draft') !== 'cancelled' && <StatusBadge status={entry.paymentStatus || 'unpaid'} />}</span></div><div className="saved-actions"><IconButton icon="open" className="color-save" label={`Preview ${entry.projectName}`} onClick={() => openDocument(type, entry.id, true)} /><IconButton icon="edit" className="color-link" label={`Edit ${entry.projectName}`} onClick={() => openDocument(type, entry.id)} /></div></article>)}
 </section>)}
         </ModalOverlay>}
     </ModalOverlay>

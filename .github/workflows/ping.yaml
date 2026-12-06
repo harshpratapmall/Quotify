@@ -19,6 +19,3 @@ jobs:
         run: |
           curl --fail --show-error --silent \
             https://quotify-i62o.onrender.com/api/v1/ping
-
-          curl --fail --show-error --silent \
-            https://quotify-t879.onrender.com/api/v1/ping

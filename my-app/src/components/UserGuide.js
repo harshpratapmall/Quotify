@@ -5,8 +5,8 @@ const journeys = [
     icon: 'profile',
     title: 'Set up your business',
     steps: [
-      'Add your business name, logo, GSTIN, and contact details.',
-      'Choose a quotation prefix and the default terms printed on every document.',
+      'Add your business name, logo, GSTIN, website, and contact details.',
+      'These details brand every quotation, bill, PDF, and shared link automatically.',
     ],
   },
   {
@@ -43,11 +43,19 @@ const journeys = [
       'Edit client details from the directory, or delete a client from the edit screen.',
     ],
   },
+  {
+    icon: 'team',
+    title: 'Run your team',
+    steps: [
+      'Keep employee contacts in the directory and record monthly salary, advances, and payments.',
+      'Mark daily attendance for the last 10 days and download payslips as PDFs.',
+    ],
+  },
 ];
 
 function UserGuide() {
   return (
-    <section className="user-guide form-card">
+    <section className="user-guide panel">
       <div className="user-guide-header">
         <p className="eyebrow">A note for users</p>
         <h3>Getting started with Business Desk</h3>

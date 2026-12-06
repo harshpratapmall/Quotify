@@ -1,6 +1,6 @@
 # Business Desk Agent Notes
 
-Keep this file operational and short. The root `README.md` is the source of truth for setup and deployment; inspect code before trusting either document.
+Keep this file operational and short. The root `README.md` is the source of truth for setup and deployment; inspect code before trusting either document. Claude-specific workflow is in `CLAUDE.md` (root, `backend-go/`, `my-app/`), repo skills in `.claude/skills/`, and architecture plus known doc drift in `docs/`.
 
 Update the root and affected service README files alongside feature, API, schema, configuration, or workflow changes. Update this file when routing, contracts, guardrails, or checks change. Verify documentation against code; distinguish implemented UI, API-only support, and missing features.
 
@@ -17,12 +17,12 @@ Two-service business workspace for Door2Door Interiors:
 ## Request Routing
 
 - Auth/session: `backend-go/internal/handlers/auth.go`, `google_auth.go`, and `backend-go/internal/sheets/credentials.go`. Shared cookie signing/verification lives in `backend-go/internal/handlers/tokens.go`; all environment reads are centralized in `backend-go/internal/config/config.go`; the shared Google Sheets HTTP transport is `backend-go/internal/sheets/transport.go`; HTTP response helpers are `backend-go/internal/handlers/response.go`; ID generation is `backend-go/internal/handlers/ids.go`; CORS middleware is `backend-go/internal/middleware/cors.go`.
-- Quotation API/ownership: `backend-go/internal/handlers/quotations.go`, `backend-go/internal/sheets/quotations.go`.`
-- Bill API/ownership: `backend-go/internal/handlers/bills.go`, `backend-go/internal/sheets/bills.go`.`
+- Quotation API/ownership: `backend-go/internal/handlers/quotations.go`, `backend-go/internal/sheets/quotations.go`.
+- Bill API/ownership: `backend-go/internal/handlers/bills.go`, `backend-go/internal/sheets/bills.go`.
 - Clients/history: `backend-go/internal/handlers/clients.go`, `backend-go/internal/sheets/clients.go`, and `my-app/src/components/Clients.js`. Delete is `DELETE /api/v1/clients/:id`; the archive `PATCH` endpoint remains for compatibility but the UI exposes delete, not archive/restore.
 - Employees/payroll: `backend-go/internal/handlers/employees.go`, `employee_payroll.go`, `backend-go/internal/sheets/employees.go`, `employee_payroll.go`, `my-app/src/services/employees.js`, `Employees.js`, and `EmployeeProfile.js`. Employee records remain owner-scoped and separate from documents. Payroll uses `EmployeePayroll` and `EmployeePayrollEntries` for calendar-month salary and financial entries.
 - Attendance: `backend-go/internal/handlers/employee_attendance.go` and `backend-go/internal/sheets/employee_attendance.go`, surfaced through the Attendance tab in `my-app/src/components/Employees.js`. Attendance is manager-recorded, owner-scoped, audited, and editable only for the most recent 10 Asia/Kolkata calendar days, including today.
-- Clients and Employees open as workspace-style pop-ups over the dashboard (same `.form-modal-backdrop`/`.form-workspace-modal` shell as the quotation/bill workspace, with the top-right `.workspace-close`). They render as overlays in `my-app/src/App.js` beside `Dashboard` and self-hide by `pathname`; closing returns to the dashboard.
+- Clients and Employees open as workspace-style pop-ups over the dashboard (same `.form-modal-backdrop`/`.form-workspace-modal` shell as the quotation/bill workspace, with the top-right `.workspace-close`). They render as overlays in `my-app/src/App.js` beside `Dashboard` and self-hide by `pathname`; closing returns to the dashboard. The per-employee payroll page (`/employees/:id`, `EmployeeProfile.js`) is a full page rendered outside `Dashboard`, not an overlay.
 - Client autofill: `my-app/src/components/ClientSelector.js`; selection and document creation are wired in `my-app/src/App.js` and share `applyClientToQuotation` (`my-app/src/utils/quotation.js`).
 - Document/payment status controls: `my-app/src/components/DocumentStatus.js`, `my-app/src/config/statuses.js`, and quotation/bill handlers.
 - Public shares: `backend-go/internal/handlers/share_links.go` and `backend-go/internal/sheets/share_links.go`. Template routes and implementations are absent in this checkout; preserve existing template metadata columns for compatibility.
@@ -31,14 +31,14 @@ Two-service business workspace for Door2Door Interiors:
 - Admin users: `backend-go/internal/handlers/admin_users.go`, `backend-go/internal/sheets/credentials.go`.
 - Administrator sessions are frontend-restricted to `/admin/users`; any general-user route redirects there, and the admin screen exposes user management and logout only.
 - Routes/CORS: `backend-go/internal/routes/routes.go`.
-- Frontend orchestration: `my-app/src/App.js`.
+- Frontend orchestration: `my-app/src/App.js`. Signed-in pages (Dashboard, BusinessProfile, EmployeeProfile) render inside `my-app/src/components/AppShell.js` (top bar with create menu/profile/logout, desktop sidebar that collapses to an icon rail at ≤1100px, phone bottom nav at ≤760px); overlays render beside it. The admin screen does not use AppShell.
 - Frontend API calls: `my-app/src/services/` (shared fetch helper in `services/apiClient.js`).
 - Draft persistence: `my-app/src/utils/storage.js`.
 - Quotation rules: `my-app/src/config/quotation.js` and `my-app/src/utils/quotation.js`.
 - Document library state: `my-app/src/hooks/useSavedDocuments.js`.
 - Payment records/summary: `my-app/src/utils/payments.js` (used by `DocumentStatus.js`, `DocumentLibraryModal.js`, `PublicShare.js`, and `documentPdf.js`).
 - UI: `my-app/src/components/` and `my-app/src/App.css`.
-- Shared UI primitives: `ModalHeader.js` (modal headers for preview and library modals), `ActionButton.js` (colorful labeled pills), `IconButton.js` (all icon-only controls), `ActionIcon.js` (SVG icon paths), `WorkspaceControls.js` (reusable back/plus/close control groups), `ModalOverlay.js` (modal backdrops), `SaveStatus.js` (save-result messages).
+- Shared UI primitives: `ModalHeader.js` (modal headers for preview and library modals), `ActionButton.js` (colorful labeled pills), `IconButton.js` (all icon-only controls), `ActionIcon.js` (SVG icon paths), `WorkspaceControls.js` (reusable back/plus/close control groups), `ModalOverlay.js` (modal backdrops), `SaveStatus.js` (save-result messages), `StatusBadge.js` (lifecycle/payment status pills via `status-*` classes). Avatars use `avatarInitials` from `utils/formatters.js` (`clientInitials` stays for PDF references).
 - PDF download dispatch: `my-app/src/utils/pdf.js`. Shared generation: `my-app/src/utils/documentPdf.js`, loaded on demand with jsPDF/AutoTable; returns `{ pdf, filename }` separately from download. `quotationPdf.js` retains a compatibility export. Quotations use green; bills use blue with `BILL / INVOICE`. App previews and public share layouts are separate and unchanged.
 - Logo upload authorization: `my-app/api/blob-upload.js`.
 
@@ -47,7 +47,7 @@ Two-service business workspace for Door2Door Interiors:
 - Cookie: `quotify_session`, HTTP-only, HMAC-signed, one-hour lifetime.
 - Login reads the hard-coded `Users!A2:J` range. Columns are `id, username, bcrypt_hash, display_name, role, status, updated_at, legacy_password, google_subject, google_email`.
 - Authentication verifies bcrypt hashes first and uses the legacy plaintext password column only as a compatibility fallback.
-- Authenticated quotation requests derive the owner from the signed cookie; list/get/update/delete operations only use rows owned by that username.
+- Authenticated quotation requests derive the owner from the signed cookie; list/get/update/delete operations only use rows whose owner column equals the session user's ID (`user.ID`, e.g. `usr_…`), not the username.
 - Quotation rows preserve A:Q and append R:X metadata: `status, client_id, share_link_id, viewed_at, sent_at, template_id, source_quotation_id`; append `payment_status` in Y and a JSON `payments` array (date/amount records) in Z.
 - `items_json` contains the full editable quotation payload.
 - Bill rows preserve A:Q and append R:W metadata: `status, client_id, source_quotation_id, payment_status, due_date, template_id`, with a JSON `payments` array (date/amount records) in column X.
@@ -70,7 +70,7 @@ Two-service business workspace for Door2Door Interiors:
 
 ## Configuration
 
-Backend: `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_FILE` or `GOOGLE_SERVICE_ACCOUNT_JSON`, `AUTH_SESSION_SECRET`, `COOKIE_SECURE`, `CORS_ALLOWED_ORIGINS`, `AUTH_DEBUG`, `PORT`. Optional PostHog telemetry uses backend-only `POSTHOG_API_KEY` and optional self-hosted `POSTHOG_HOST` (hosted default: `https://us.i.posthog.com`). Optional per-tab sheet name overrides: `\`SHEET_TAB_USERS\``, `\`SHEET_TAB_QUOTATIONS\``, `\`SHEET_TAB_BILLS\``, `\`SHEET_TAB_CLIENTS\``, `\`SHEET_TAB_EMPLOYEES\``, `\`SHEET_TAB_SHARELINKS\``, `\`SHEET_TAB_BUSINESS_PROFILES\``. Backend loads `backend-go/.env` (copy from `.env.example`), but existing environment variables take precedence over `.env`.
+Backend: `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_FILE` or `GOOGLE_SERVICE_ACCOUNT_JSON`, `AUTH_SESSION_SECRET`, `COOKIE_SECURE`, `CORS_ALLOWED_ORIGINS`, `AUTH_DEBUG`, `PORT`. Optional PostHog telemetry uses backend-only `POSTHOG_API_KEY` and optional self-hosted `POSTHOG_HOST` (hosted default: `https://us.i.posthog.com`). Optional per-tab sheet name overrides: `SHEET_TAB_USERS`, `SHEET_TAB_EMPLOYEES`, `SHEET_TAB_EMPLOYEE_PAYROLL`, `SHEET_TAB_EMPLOYEE_PAYROLL_ENTRIES`, `SHEET_TAB_EMPLOYEE_PAYROLL_STATES`, `SHEET_TAB_EMPLOYEE_PAYROLL_ACTIVITY`, `SHEET_TAB_SHARELINKS`, `SHEET_TAB_BUSINESS_PROFILES`. `SHEET_TAB_QUOTATIONS`, `SHEET_TAB_BILLS`, and `SHEET_TAB_CLIENTS` exist in config but currently have no effect, because those repositories hard-code their ranges (see `docs/KNOWN-ISSUES.md`). Backend loads `backend-go/.env` (copy from `.env.example`), but existing environment variables take precedence over `.env`.
 
 Attendance tab overrides are `SHEET_TAB_EMPLOYEE_ATTENDANCE` and `SHEET_TAB_EMPLOYEE_ATTENDANCE_ACTIVITY`.
 

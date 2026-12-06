@@ -1,95 +1,137 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import ActionIcon from './ActionIcon';
-import businessDeskLogo from '../assets/business-desk-logo.png';
+import StatusBadge from './StatusBadge';
 import { APP_ROUTES } from '../config/routes';
 import { DOCUMENT_TYPES, documentCopy } from '../config/documents';
+import { currency } from '../utils/formatters';
+import { getPaymentSummary, parsePayments } from '../utils/payments';
 
-function Dashboard({ profile, user, pathname, navigate, logout, startNewDocument, savedDocuments }) {
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
-  const createMenuRef = useRef(null);
+const openPipelineStatuses = ['sent', 'viewed', 'accepted'];
 
-  useEffect(() => {
-    if (!createMenuOpen) {
-      return undefined;
-    }
+const receivedFor = (document) => {
+  const { received } = getPaymentSummary(parsePayments(document.payments), document.total);
+  if (document.paymentStatus === 'paid' && received === 0) return Number(document.total) || 0;
+  return received;
+};
 
-    const closeOnOutsideClick = (event) => {
-      if (!createMenuRef.current?.contains(event.target)) {
-        setCreateMenuOpen(false);
-      }
-    };
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') {
-        setCreateMenuOpen(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [createMenuOpen]);
-
-  const launchDocument = (type, source) => {
-    setCreateMenuOpen(false);
-    startNewDocument(type, source);
+// Figures shown on the overview. Exported for unit tests.
+export const summarizeDocuments = ({ quotation = [], bill = [] } = {}) => {
+  const pipeline = quotation.filter((entry) => openPipelineStatuses.includes(entry.status));
+  const liveBills = bill.filter((entry) => entry.status !== 'cancelled');
+  const issuedBills = liveBills.filter((entry) => entry.status !== 'draft');
+  const outstanding = issuedBills.reduce((sum, entry) => sum + (entry.paymentStatus === 'paid' ? 0 : Math.max(0, (Number(entry.total) || 0) - receivedFor(entry))), 0);
+  return {
+    pipelineValue: pipeline.reduce((sum, entry) => sum + (Number(entry.total) || 0), 0),
+    pipelineCount: pipeline.length,
+    acceptedCount: quotation.filter((entry) => entry.status === 'accepted').length,
+    outstanding,
+    unpaidBills: issuedBills.filter((entry) => entry.paymentStatus !== 'paid').length,
+    collected: liveBills.reduce((sum, entry) => sum + receivedFor(entry), 0),
+    overdueCount: liveBills.filter((entry) => entry.paymentStatus === 'overdue').length,
   };
+};
+
+const greeting = () => {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+};
+
+function Dashboard({ profile, user, navigate, startNewDocument, savedDocuments, openDocument }) {
+  const stats = useMemo(() => summarizeDocuments(savedDocuments), [savedDocuments]);
+  const recent = useMemo(() => [
+    ...(savedDocuments.quotation || []).map((entry) => ({ ...entry, type: DOCUMENT_TYPES.quotation })),
+    ...(savedDocuments.bill || []).map((entry) => ({ ...entry, type: DOCUMENT_TYPES.bill })),
+  ].sort((a, b) => String(b.updatedAt || b.quoteDate || '').localeCompare(String(a.updatedAt || a.quoteDate || ''))).slice(0, 6), [savedDocuments]);
+  const firstName = (user?.displayName || user?.username || '').split(' ')[0];
 
   return (
-    <div className="app-shell workspace-shell">
-      <header className="topbar">
-        <div className="topbar-user">{user?.displayName || user?.username}</div>
-        <div className="topbar-brand">
-          {profile?.logoUrl ? (
-            <img src={profile.logoUrl} alt={`${profile.businessName || 'Business'} logo`} />
-          ) : (
-            <img className="business-desk-logo" src={businessDeskLogo} alt="Business Desk" />
-          )}
+    <div className="dashboard-home">
+      <section className="page-header dashboard-welcome">
+        <div>
+          <p className="eyebrow">{profile?.businessName || 'Business workspace'}</p>
+          <h1>{greeting()}{firstName ? `, ${firstName}` : ''}</h1>
+          <p className="page-subtitle">Here&apos;s where your quotations, bills, and payments stand today.</p>
         </div>
-        <div className="topbar-actions">
-          <button type="button" className="topbar-icon-action" aria-label="Business profile" title="Business profile" onClick={() => navigate(APP_ROUTES.businessProfile)}><ActionIcon type="profile" /></button>
-          {user?.role?.toLowerCase() === 'admin' && <button type="button" className="secondary-action topbar-admin-action" onClick={() => navigate(APP_ROUTES.adminUsers)}>Manage users</button>}
-          <div className="topbar-create-menu" ref={createMenuRef}>
-            <button type="button" className="topbar-icon-action topbar-create-action" aria-label="Create document" title="Create document" aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => setCreateMenuOpen((open) => !open)}><ActionIcon type="plus" /></button>
-            {createMenuOpen && <div className="create-document-menu" role="menu"><button type="button" role="menuitem" onClick={() => launchDocument(DOCUMENT_TYPES.quotation, 'create-menu')}><ActionIcon type="quotation" /> New quotation</button><button type="button" role="menuitem" onClick={() => launchDocument(DOCUMENT_TYPES.bill, 'create-menu')}><ActionIcon type="bill" /> New bill</button></div>}
+        <div className="page-header-actions">
+          <button type="button" className="primary-action" onClick={() => startNewDocument(DOCUMENT_TYPES.quotation, 'hero')}><ActionIcon type="quotation" /> New quotation</button>
+          <button type="button" className="bill-primary-action" onClick={() => startNewDocument(DOCUMENT_TYPES.bill, 'hero')}><ActionIcon type="bill" /> New bill</button>
+        </div>
+      </section>
+
+      <section className="stat-grid" aria-label="Business summary">
+        <article className="stat-tile tone-quotation">
+          <span className="stat-icon"><ActionIcon type="trend" /></span>
+          <p>Open pipeline</p>
+          <strong>{currency(stats.pipelineValue)}</strong>
+          <small>{stats.pipelineCount} active {stats.pipelineCount === 1 ? 'quotation' : 'quotations'} · {stats.acceptedCount} accepted</small>
+        </article>
+        <article className="stat-tile tone-bill">
+          <span className="stat-icon"><ActionIcon type="wallet" /></span>
+          <p>Outstanding on bills</p>
+          <strong>{currency(stats.outstanding)}</strong>
+          <small>{stats.unpaidBills} {stats.unpaidBills === 1 ? 'bill' : 'bills'} awaiting payment</small>
+        </article>
+        <article className="stat-tile tone-success">
+          <span className="stat-icon"><ActionIcon type="save" /></span>
+          <p>Collected</p>
+          <strong>{currency(stats.collected)}</strong>
+          <small>Recorded against bills</small>
+        </article>
+        <article className={`stat-tile ${stats.overdueCount ? 'tone-danger' : 'tone-neutral'}`}>
+          <span className="stat-icon"><ActionIcon type="clock" /></span>
+          <p>Overdue</p>
+          <strong>{stats.overdueCount}</strong>
+          <small>{stats.overdueCount ? 'Follow up with these clients' : 'Nothing overdue'}</small>
+        </article>
+      </section>
+
+      <div className="dashboard-columns">
+        <section className="panel recent-panel">
+          <div className="panel-heading">
+            <div><p className="eyebrow">Activity</p><h2>Recent documents</h2></div>
           </div>
-          <button type="button" className="topbar-icon-action topbar-logout-action" aria-label="Log out" title="Log out" onClick={logout}><ActionIcon type="logout" /></button>
-        </div>
-      </header>
+          {recent.length === 0 ? (
+            <div className="empty-state"><ActionIcon type="quotation" /><h3>No documents yet</h3><p>Create your first quotation to see it here.</p></div>
+          ) : (
+            <ul className="recent-list">
+              {recent.map((entry) => (
+                <li key={`${entry.type}-${entry.id}`}>
+                  <button type="button" className={`recent-item ${entry.type}`} onClick={() => openDocument(entry.type, entry.id, true)} aria-label={`Preview ${documentCopy(entry.type).singular.toLowerCase()} for ${entry.clientName || 'client'}`}>
+                    <span className="recent-icon"><ActionIcon type={entry.type} /></span>
+                    <span className="recent-text"><strong>{entry.clientName || 'Untitled client'}</strong><small>{entry.projectName || 'Untitled project'} · {entry.quoteDate || 'No date'}</small></span>
+                    <span className="recent-meta"><strong>{currency(entry.total)}</strong><StatusBadge status={entry.status || 'draft'} /></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <div className="dashboard-layout">
-        <aside className="dashboard-sidebar" aria-label="Workspace navigation">
-          <p className="sidebar-label">Workspace</p>
-          <button type="button" className={`sidebar-link ${pathname === APP_ROUTES.home ? 'active' : ''}`} onClick={() => navigate(APP_ROUTES.home)}>Overview</button>
-          <button type="button" className={`sidebar-link ${pathname === APP_ROUTES.quotations ? 'active' : ''}`} onClick={() => navigate(APP_ROUTES.quotations)}><ActionIcon type="quotation" /> Quotations</button>
-          <button type="button" className={`sidebar-link ${pathname === APP_ROUTES.bills ? 'active bill-active' : ''}`} onClick={() => navigate(APP_ROUTES.bills)}><ActionIcon type="bill" /> Bills</button>
-          <button type="button" className={`sidebar-link ${pathname === APP_ROUTES.clients ? 'active' : ''}`} onClick={() => navigate(APP_ROUTES.clients)}><ActionIcon type="profile" /> Clients</button>
-          <button type="button" className={`sidebar-link ${pathname === APP_ROUTES.employees ? 'active' : ''}`} onClick={() => navigate(APP_ROUTES.employees)}><ActionIcon type="profile" /> Employees</button>
-          <div className="sidebar-divider" />
-          <p className="sidebar-label">Create</p>
-          <button type="button" className="sidebar-create quotation-create" onClick={() => launchDocument(DOCUMENT_TYPES.quotation, 'sidebar')}><ActionIcon type="plus" /> New quotation</button>
-          <button type="button" className="sidebar-create bill-create" onClick={() => launchDocument(DOCUMENT_TYPES.bill, 'sidebar')}><ActionIcon type="plus" /> New bill</button>
-        </aside>
-
-        <main className="dashboard-main">
-          <section className="document-hero-card">
-            <p className="eyebrow">Business workspace</p>
-            <h2>Keep every client project moving.</h2>
-            <p>Manage your business profile, clients, team, quotations, bills, and payments from first enquiry to final handover.</p>
-            <ul className="document-hero-features" aria-label="Workspace features"><li>Business profile</li><li>Clients</li><li>Employees</li><li>Documents &amp; payments</li></ul>
-            <div className="document-hero-actions"><button type="button" className="primary-action" onClick={() => launchDocument(DOCUMENT_TYPES.quotation, 'hero')}><ActionIcon type="quotation" /> New quotation</button><button type="button" className="bill-primary-action" onClick={() => launchDocument(DOCUMENT_TYPES.bill, 'hero')}><ActionIcon type="bill" /> New bill</button></div>
-          </section>
-
-          <section className="document-library-summary">
-            {[DOCUMENT_TYPES.quotation, DOCUMENT_TYPES.bill].map((type) => {
-              const copy = documentCopy(type);
-              const documents = savedDocuments[type] || [];
-              return <article className={`document-summary-card ${type}`} key={type}><ActionIcon type={type} /><p>{copy.plural}</p><strong>{documents.length}</strong><span>saved {copy.plural.toLowerCase()}</span><button type="button" onClick={() => navigate(type === DOCUMENT_TYPES.bill ? APP_ROUTES.bills : APP_ROUTES.quotations)}>Open library <ActionIcon type="library" /></button></article>;
-            })}
-          </section>
-        </main>
+        <section className="library-shortcuts" aria-label="Document libraries">
+          {[DOCUMENT_TYPES.quotation, DOCUMENT_TYPES.bill].map((type) => {
+            const copy = documentCopy(type);
+            const documents = savedDocuments[type] || [];
+            return (
+              <button type="button" className={`document-summary-card ${type}`} key={type} onClick={() => navigate(type === DOCUMENT_TYPES.bill ? APP_ROUTES.bills : APP_ROUTES.quotations)}>
+                <span className="summary-card-icon"><ActionIcon type={type} /></span>
+                <span className="summary-card-text"><strong>{documents.length}</strong><span>{copy.plural}</span></span>
+                <span className="summary-card-link">Open library <ActionIcon type="arrow" /></span>
+              </button>
+            );
+          })}
+          <button type="button" className="document-summary-card clients" onClick={() => navigate(APP_ROUTES.clients)}>
+            <span className="summary-card-icon"><ActionIcon type="clients" /></span>
+            <span className="summary-card-text"><strong>Clients</strong><span>Contacts &amp; history</span></span>
+            <span className="summary-card-link">Open <ActionIcon type="arrow" /></span>
+          </button>
+          <button type="button" className="document-summary-card team" onClick={() => navigate(APP_ROUTES.employees)}>
+            <span className="summary-card-icon"><ActionIcon type="team" /></span>
+            <span className="summary-card-text"><strong>Team</strong><span>Payroll &amp; attendance</span></span>
+            <span className="summary-card-link">Open <ActionIcon type="arrow" /></span>
+          </button>
+        </section>
       </div>
     </div>
   );

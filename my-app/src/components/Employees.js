@@ -8,6 +8,7 @@ import { APP_ROUTES } from '../config/routes';
 import { clearAttendance, createEmployee, deleteEmployee, fetchAttendanceRegister, fetchPayrollOverview, fetchPayrollRegister, listEmployees, saveAttendance, updateEmployee } from '../services/employees';
 import { buildEmployeeWhatsAppUrl, buildPhoneLink } from '../utils/whatsapp';
 import { downloadPayrollSummary } from '../utils/payrollPdf';
+import { avatarInitials } from '../utils/formatters';
 
 const emptyEmployee = { name: '', phone: '', email: '', address: '', designation: '', notes: '', status: 'active' };
 const currentMonth = () => {
@@ -15,7 +16,9 @@ const currentMonth = () => {
   return `${values.year}-${values.month}`;
 };
 const currentDate = () => `${currentMonth()}-${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit' }).format(new Date())}`;
-const attendanceStatuses = [['present', 'Present'], ['absent', 'Absent'], ['half_day', 'Half day'], ['paid_leave', 'Paid leave'], ['unpaid_leave', 'Unpaid leave']];
+const attendanceStatuses = [['present', 'Present', 'P'], ['absent', 'Absent', 'A'], ['half_day', 'Half day', 'HD'], ['paid_leave', 'Paid leave', 'PL'], ['unpaid_leave', 'Unpaid leave', 'UL']];
+const attendanceCode = Object.fromEntries(attendanceStatuses.map(([status, , code]) => [status, code]));
+const attendanceLabel = Object.fromEntries(attendanceStatuses.map(([status, label]) => [status, label]));
 const monthDays = (period) => Array.from({ length: new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).getUTCDate() }, (_, index) => `${period}-${String(index + 1).padStart(2, '0')}`);
 const dayLabel = (date) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', weekday: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(`${date}T00:00:00Z`));
 
@@ -182,27 +185,21 @@ function Employees({ navigate, pathname }) {
         </section>
       </>}
 
-      {activeTab === 'directory' && <section className="admin-card employee-directory-card">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">Your records</p>
-            <h2>Employee directory</h2>
-          </div>
-          <div className="header-actions">
-            <span className="client-count">{visibleEmployees.length} {visibleEmployees.length === 1 ? 'employee' : 'employees'}</span>
-          </div>
+      {activeTab === 'directory' && <section className="admin-card directory-card employee-directory-card">
+        <div className="directory-toolbar">
+          <label className="library-search"><span className="library-search-icon" aria-hidden="true" /><input type="search" aria-label="Search employees" placeholder="Search by name, phone, or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></label>
+          <label className="include-inactive"><input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} /> Include inactive</label>
+          <span className="client-count">{visibleEmployees.length} {visibleEmployees.length === 1 ? 'employee' : 'employees'}</span>
         </div>
-        <input className="admin-search" aria-label="Search employees" placeholder="Search by name, phone, or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
-        <label className="include-inactive"><input type="checkbox" checked={showInactive} onChange={(event) => setShowInactive(event.target.checked)} /> Include inactive employees</label>
         <div className="admin-user-list">
           {visibleEmployees.map((employee) => (
             <article className={`admin-user-row employee-row${employee.status === 'inactive' ? ' inactive' : ''}`} key={employee.id}>
-              <div>
-                <strong>{employee.name}</strong>
-                <span>{employee.phone || 'No phone'}{employee.email ? ` · ${employee.email}` : ''}</span>
+              <span className="avatar" aria-hidden="true">{avatarInitials(employee.name)}</span>
+              <div className="record-row-info">
+                <div className="record-title-row"><strong>{employee.name}</strong><small className={employee.status === 'inactive' ? 'employee-status employee-status-inactive' : 'employee-status'}>{employee.status === 'inactive' ? 'Inactive' : 'Active'}</small></div>
                 {employee.designation && <small className="employee-designation">{employee.designation}</small>}
+                <span>{employee.phone || 'No phone'}{employee.email ? ` · ${employee.email}` : ''}</span>
                 {employee.address && <small>{employee.address}</small>}
-                <small className={employee.status === 'inactive' ? 'employee-status employee-status-inactive' : 'employee-status'}>{employee.status === 'inactive' ? 'Inactive' : 'Active'}</small>
               </div>
               <div className="employee-row-actions">
                 <IconButton icon="open" className="color-link" label={`Open ${employee.name} payroll`} onClick={() => navigate(APP_ROUTES.employeeProfile(employee.id))} />
@@ -222,7 +219,7 @@ function Employees({ navigate, pathname }) {
           <div><p className="eyebrow">Daily attendance</p><h2>Monthly register</h2><p className="section-text">Mark or correct the most recent 10 calendar days. Attendance does not change payroll.</p></div>
           <div className="attendance-period-controls"><label className="attendance-month"><span>Month</span><input type="month" value={payrollPeriod} onChange={(event) => { setPayrollPeriod(event.target.value); setAttendanceDate(`${event.target.value}-01`); }} /></label><label className="attendance-date"><span>Focus day</span><input type="date" min={`${payrollPeriod}-01`} max={`${payrollPeriod}-${String(monthDays(payrollPeriod).length).padStart(2, '0')}`} value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value)} /></label></div>
         </div>
-        <div className="attendance-legend" aria-label="Attendance status legend">{attendanceStatuses.map(([status, label]) => <span className={`attendance-status ${status}`} key={status}>{label}</span>)}</div>
+        <div className="attendance-legend" aria-label="Attendance status legend">{attendanceStatuses.map(([status, label, code]) => <span className={`attendance-status ${status}`} key={status}><b>{code}</b> {label}</span>)}</div>
         <div className="attendance-register-scroll">
           <div className="attendance-register-table">
             <div className="attendance-register-head"><strong>Employee</strong>{monthDays(payrollPeriod).map((date) => <span className={date === attendanceDate ? 'selected-date' : ''} key={date}>{dayLabel(date)}</span>)}</div>
@@ -235,7 +232,7 @@ function Employees({ navigate, pathname }) {
                   const editable = date >= (attendanceRegister?.editableFrom || '') && date <= (attendanceRegister?.editableThrough || '');
                   const saving = attendanceSaving === `${row.employee.id}-${date}`;
                   return <div className={`attendance-day${date === attendanceDate ? ' selected-date' : ''}`} key={date}>
-                    {editable ? <select aria-label={`${row.employee.name} attendance for ${date}`} value={record?.status || ''} disabled={saving} onChange={(event) => event.target.value ? updateAttendance(row.employee.id, date, event.target.value) : removeAttendance(row.employee.id, date)}><option value="">—</option>{attendanceStatuses.map(([status, label]) => <option value={status} key={status}>{label}</option>)}</select> : <span className={record ? `attendance-status ${record.status}` : 'attendance-empty'} title={record?.status || 'Not recorded'}>{record ? record.status.replaceAll('_', ' ') : '—'}</span>}
+                    {editable ? <span className={`attendance-cell editable${saving ? ' saving' : ''}`}><span className={`attendance-chip ${record?.status || 'empty'}`} aria-hidden="true">{record ? attendanceCode[record.status] : '+'}</span><select aria-label={`${row.employee.name} attendance for ${date}`} value={record?.status || ''} disabled={saving} onChange={(event) => event.target.value ? updateAttendance(row.employee.id, date, event.target.value) : removeAttendance(row.employee.id, date)}><option value="">Not recorded</option>{attendanceStatuses.map(([status, label]) => <option value={status} key={status}>{label}</option>)}</select></span> : <span className={`attendance-chip ${record?.status || 'empty'}`} title={record ? attendanceLabel[record.status] : 'Not recorded'}>{record ? attendanceCode[record.status] : '·'}</span>}
                   </div>;
                 })}
               </article>;
