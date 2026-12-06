@@ -28,6 +28,7 @@ function QuotationPreviewModal({
   goBack,
   businessProfile,
   createShare,
+  revokeShare,
   shareUrl,
   convertToBill,
   saveStatus,
@@ -51,7 +52,7 @@ function QuotationPreviewModal({
         <article className={`quotation-document ${documentType === DOCUMENT_TYPES.bill ? 'bill-document' : ''}`}>
           <div className="document-header">
             <div className="document-brand">{businessProfile?.logoUrl ? <img src={businessProfile.logoUrl} alt="" /> : <span>{(businessProfile?.businessName || 'Q').slice(0, 2).toUpperCase()}</span>}<div><strong>{businessProfile?.businessName || 'Your business'}</strong><small>{copy.singular}</small></div></div>
-            <div><strong>{copy.singular.toUpperCase()}</strong><small>{quotation.quoteDate || getTodayDate()}</small></div>
+            <div><strong>{copy.singular.toUpperCase()}</strong>{quotation.invoiceNumber && <small className="document-number">{quotation.invoiceNumber}</small>}<small>{quotation.quoteDate || getTodayDate()}</small></div>
           </div>
           <div className="document-client"><div><small>TO</small><strong>{quotation.clientName || 'Your Client'}</strong><span>{quotation.phone || quotation.email || 'Mobile number to be added'}</span></div><div><small>ADDRESS</small><strong>{quotation.siteLocation || 'Site location to be added'}</strong></div><div><small>{copy.projectLabel.toUpperCase()}</small><strong>{quotation.projectName || 'Interior Project'}</strong></div></div>
           <div className="document-items"><div className="document-item heading"><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span></div>{items.filter((item) => item.description || item.rate).map((item, index) => <div className="document-item" key={`preview-${index}`}><span>{item.description || 'Untitled item'}</span><span>{item.quantity || 0}</span><span>{currency(Number(item.rate) || 0)}</span><strong>{currency((Number(item.quantity) || 0) * (Number(item.rate) || 0))}</strong></div>)}</div>
@@ -66,7 +67,7 @@ function QuotationPreviewModal({
           {documentType === DOCUMENT_TYPES.quotation && activeQuotationId && <ActionButton icon="bill" label="Convert to bill" className="color-convert" disabled={['declined', 'cancelled'].includes(quotation.status)} onClick={convertToBill} />}
           <ActionButton icon="message" label="WhatsApp" className="color-message" onClick={async () => { let currentShareUrl = shareUrl; if (!currentShareUrl && activeQuotationId) { currentShareUrl = await createShare(); if (!currentShareUrl) return; } const url = buildWhatsAppUrl({ phone: quotation.phone, businessName: businessProfile?.businessName, documentType, total, shareUrl: currentShareUrl }); if (url) window.open(url, '_blank', 'noopener,noreferrer'); }} />
         </div>
-        {shareUrl && <div className="share-link-result" role="status"><span>{shareUrl}</span><IconButton icon="copy" label="Copy link" onClick={() => navigator.clipboard?.writeText(shareUrl)} /></div>}
+        {shareUrl && <div className="share-link-result" role="status"><span>{shareUrl}</span><IconButton icon="copy" label="Copy link" onClick={() => navigator.clipboard?.writeText(shareUrl)} />{revokeShare && <button type="button" className="secondary-action compact-action danger-action" onClick={revokeShare}>Revoke</button>}</div>}
         <SaveStatus message={saveStatus} />
       </ModalOverlay>
     );

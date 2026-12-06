@@ -39,6 +39,7 @@ type Quotation struct {
 	PaymentStatus     string          `json:"paymentStatus,omitempty"`
 	DueDate           string          `json:"dueDate,omitempty"`
 	Payments          string          `json:"payments,omitempty"`
+	InvoiceNumber     string          `json:"invoiceNumber,omitempty"`
 	Row               int             `json:"-"`
 }
 

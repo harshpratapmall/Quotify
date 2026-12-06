@@ -17,6 +17,8 @@ type BusinessProfile struct {
 	Terms           string `json:"terms"`
 	Website         string `json:"website"`
 	WebsiteProvided bool   `json:"-"`
+	UPIID           string `json:"upiId"`
+	UPIIDProvided   bool   `json:"-"`
 	Row             int    `json:"-"`
 }
 
@@ -41,6 +43,9 @@ func SaveBusinessProfile(ctx context.Context, profile BusinessProfile) (Business
 	profile.Row = existing.Row
 	if !profile.WebsiteProvided && profile.Website == "" {
 		profile.Website = existing.Website
+	}
+	if !profile.UPIIDProvided && profile.UPIID == "" {
+		profile.UPIID = existing.UPIID
 	}
 	if profile.LogoURL == "" {
 		profile.LogoURL = existing.LogoURL
@@ -67,6 +72,8 @@ func SaveBusinessProfile(ctx context.Context, profile BusinessProfile) (Business
 			return profile.Terms
 		case "website":
 			return profile.Website
+		case "upi_id":
+			return profile.UPIID
 		case "updated_at":
 			return time.Now().UTC().Format(time.RFC3339)
 		}
@@ -82,5 +89,5 @@ func SaveBusinessProfile(ctx context.Context, profile BusinessProfile) (Business
 
 func profileRow(row []string, rowNumber int) BusinessProfile {
 	cells := businessProfileTable.cells(row, true)
-	return BusinessProfile{UserID: cells.get("user_id"), BusinessName: cells.get("business_name"), LogoURL: cells.get("logo_url"), Phone: cells.get("phone"), Email: cells.get("email"), Address: cells.get("address"), GSTIN: cells.get("gstin"), QuotePrefix: cells.get("quote_prefix"), Terms: cells.get("terms"), Website: cells.get("website"), Row: rowNumber}
+	return BusinessProfile{UserID: cells.get("user_id"), BusinessName: cells.get("business_name"), LogoURL: cells.get("logo_url"), Phone: cells.get("phone"), Email: cells.get("email"), Address: cells.get("address"), GSTIN: cells.get("gstin"), QuotePrefix: cells.get("quote_prefix"), Terms: cells.get("terms"), Website: cells.get("website"), UPIID: cells.get("upi_id"), Row: rowNumber}
 }

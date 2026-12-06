@@ -36,6 +36,7 @@ func SaveBusinessProfile(c *gin.Context) {
 	var request struct {
 		sheets.BusinessProfile
 		Website *string `json:"website"`
+		UPIID   *string `json:"upiId"`
 	}
 	if c.ShouldBindJSON(&request) != nil || strings.TrimSpace(request.BusinessName) == "" {
 		badRequest(c, "Business name is required.")
@@ -50,6 +51,14 @@ func SaveBusinessProfile(c *gin.Context) {
 		}
 		p.Website, p.WebsiteProvided = website, true
 	}
+	if request.UPIID != nil {
+		upiID, ok := normalizeUPIID(*request.UPIID)
+		if !ok {
+			badRequest(c, "UPI ID must look like name@bank, for example door2door@okhdfcbank.")
+			return
+		}
+		p.UPIID, p.UPIIDProvided = upiID, true
+	}
 	p.UserID = user.ID
 	saved, err := sheets.SaveBusinessProfile(c.Request.Context(), p)
 	if err != nil {
@@ -58,6 +67,18 @@ func SaveBusinessProfile(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, saved)
+}
+
+// UPI virtual payment addresses are handle@provider; banks allow letters,
+// digits, dots, hyphens and underscores in the handle.
+var upiIDPattern = regexp.MustCompile(`^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,63}$`)
+
+func normalizeUPIID(value string) (string, bool) {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if value == "" {
+		return "", true
+	}
+	return value, upiIDPattern.MatchString(value)
 }
 
 var websiteScheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:`)

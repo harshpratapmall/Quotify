@@ -86,6 +86,7 @@ function BusinessProfile({ profile, setProfile, saveProfile, navigate }) {
     { icon: 'email', label: 'Email', value: profile.email },
     { icon: 'globe', label: 'Website', value: profile.website },
     { icon: 'badge', label: 'GSTIN', value: profile.gstin },
+    { icon: 'wallet', label: 'UPI ID', value: profile.upiId },
     { icon: 'pin', label: 'Address', value: profile.address, wide: true },
   ];
 
@@ -148,6 +149,11 @@ function BusinessProfile({ profile, setProfile, saveProfile, navigate }) {
             <label>
               Website (optional)
               <input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="www.example.com" value={profile.website || ''} onChange={(event) => change('website', event.target.value)} />
+            </label>
+            <label>
+              UPI ID for payments (optional)
+              <input type="text" autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="yourbusiness@okhdfcbank" value={profile.upiId || ''} onChange={(event) => change('upiId', event.target.value)} />
+              <small className="field-hint">Adds a scan-to-pay UPI QR to bill PDFs and shared bill links.</small>
             </label>
             <label className="logo-upload">
               Business logo (JPEG, PNG, or WebP, up to 500 KB)

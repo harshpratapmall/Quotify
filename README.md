@@ -117,6 +117,7 @@ Metadata follows the existing A:Q columns:
 - `Quotations!Y:Z`: `payment_status` and a JSON `payments` array of `{date, amount}` records that drives the derived payment status
 - `Bills!R:W`: `status, client_id, source_quotation_id, payment_status, due_date, template_id`
 - `Bills!X`: a JSON `payments` array of `{date, amount}` records that drives the derived payment status
+- `Bills!Y`: `invoice_number`, a sequential number per owner and Indian financial year (`INV/2026-27/001`), assigned by the server when a bill is created or converted from a quotation. It is never reused or edited; bills saved before this column stay blank. Add the `invoice_number` header in `Bills!Y1` by hand.
 
 The `Clients` tab uses: `client_id, owner_id, name, phone, email, address, notes, created_at, updated_at, status`.
 The `Employee` tab uses: `employee_id, owner_id, name, phone, email, address, designation, notes, status, created_at, updated_at`. Like clients, employee records are owner-scoped and read from `Employee!A2:K`, but they are never tagged to quotations or bills. New employees default to `active`; updates accept only `active` or `inactive`.
@@ -126,17 +127,19 @@ Attendance uses `EmployeeAttendance` with `attendance_id, owner_id, employee_id,
 The `ShareLinks` tab uses: `share_id, owner_id, document_type, document_id, token_hash, created_at, expires_at, revoked_at, first_viewed_at, last_viewed_at, view_count`. All five `ShareLinks` date columns are stored as Asia/Kolkata timestamps formatted `DD-MM-YYYY HH:MM:SS`. New share links expire 10 minutes after creation; legacy rows without `expires_at` are treated as expiring 10 minutes after `created_at`, and expired or revoked links return `410 Gone`.
 Keep the existing `template_id` column positions for compatibility. This checkout does not implement template routes, repositories, or UI, and does not require a `Templates` tab.
 
-Existing A:Q quotation and bill rows remain readable. Public quotation and bill links are view-only, share tokens are stored as hashes, and WhatsApp sharing opens a prefilled browser draft without automated sending. Bill and quotation share pages also receive `paymentStatus` and the raw `payments` record so their Received/Pending summary matches the app.
+Existing A:Q quotation and bill rows remain readable. Public quotation and bill links are view-only, share tokens are stored as hashes, and WhatsApp sharing opens a prefilled browser draft without automated sending. Bill and quotation share pages also receive `status`, `dueDate`, `invoiceNumber`, `paymentStatus` and the raw `payments` record so their Received/Pending summary matches the app and cancelled documents hide payments.
 
 The `BusinessProfiles` tab must keep row 1 in this order:
 
 ```text
-user_id, business_name, logo_url, phone, email, address, gstin, quote_prefix, terms, updated_at, website
+user_id, business_name, logo_url, phone, email, address, gstin, quote_prefix, terms, updated_at, website, upi_id
 ```
 
 Each user has one profile row. `logo_url` contains a public Vercel Blob URL, never image data. The service account needs Editor access for business profile persistence.
 
 Append `website` as the header in `BusinessProfiles!K1`; keep A:J unchanged. Reads and writes now use A:K, and older rows without K remain supported. The profile API accepts an optional `website`: omitted values preserve the stored website, while an empty string clears it. Bare domains are normalized to HTTPS; only HTTP/HTTPS addresses are accepted. Deploy the backend support before a frontend that saves this field.
+
+Append `upi_id` as the header in `BusinessProfiles!L1`. The profile API accepts an optional `upiId` (`name@bank`, stored lowercase): omitted preserves it, an empty string clears it, anything else that does not look like a UPI ID is rejected. It is public on shared bill links because the share page shows it.
 
 ## Quotation and Bill PDF Design
 
@@ -199,6 +202,10 @@ Register both `http://localhost:8000/api/v1/auth/google/callback` and `https://b
 - Select an existing client in a quotation or bill to fill their contact details and save a stable client link. The client directory shows linked documents and provides shortcuts to create quotations and bills. Older documents can be linked by editing and selecting a client.
 - The employees area keeps team contact details, manager-only payroll, and manager-recorded attendance. Each employee profile records calendar-month salary, payments, advances, credits, deductions, due balance, and calculated payment status. Inactive staff retain history but cannot start a new salary month or receive new attendance. Attendance is not payroll proration; statutory deductions and employee self-service are not implemented.
 - Saved document libraries provide a per-library search box (by username, client name, or project) and collapsible tiles; status and payment controls are revealed when a tile is expanded. Quotations support accepted and declined decisions; declined and cancelled quotations cannot be converted to bills. Opening a public share link auto-marks the quotation `viewed`. Quotations and bills track recorded payments (date and amount) with a derived payment status; the Total/Received/Pending summary renders for `partially_paid` documents on the library, preview, downloaded PDF, and public share link, and `cancelled` documents hide all payment details. Converting a quotation to a bill carries the quotation's recorded payments into the bill.
+- The dashboard has a **Needs attention** list (unpaid issued bills that are overdue or due within 7 days, and quotations `sent`/`viewed` with no decision for 5+ days), each with a WhatsApp draft reminder or follow-up, and an **Outstanding by age** panel (0–30, 31–60, 61–90, 90+ days from the bill date). Draft, cancelled and fully paid bills are excluded. All of this is computed in the browser (`utils/receivables.js`).
+- When the business profile has a UPI ID, unpaid or part-paid bill PDFs print a scan-to-pay UPI QR for the balance, and the public bill share page shows the QR plus a `upi://pay` button. Payments go straight to the business's UPI ID; nothing is confirmed automatically, so record payments by hand.
+- Bill PDFs use the invoice number as the Bill No. when present and print the due date. The preview and library show the invoice number, and library search matches it.
+- The preview modal's share-link result has a **Revoke** button (`DELETE …/share`).
 - Popup close buttons and click-away return to the page the popup opened from. PDF downloads use lowercase filenames built from the client name (e.g. `quotation-amit-06sep.pdf`) and wrap the business address across multiple lines in the footer.
 - The business profile page edits contact and logo fields; quote prefix and default terms are still stored in `BusinessProfiles!A:J` but are no longer editable in the UI (PDF output falls back to the stored values or built-in defaults).
 - Client links and bill due dates can be cleared when editing; older API clients that omit those fields preserve existing metadata. Cross-origin API requests allow PATCH for status changes.
@@ -212,9 +219,9 @@ Register both `http://localhost:8000/api/v1/auth/google/callback` and `https://b
 ## Current Limitations
 
 - Document templates are not implemented.
-- Share revocation has API support and frontend service helpers, but no UI control.
 - Client, quotation, and bill libraries have per-library search; the admin user list and employee directory also have search.
-- Bill due dates appear in the editor, library, and authenticated preview; the PDF generator does not currently print them.
+- A due date does not automatically mark a bill overdue in the sheet; the dashboard only treats it as overdue for display.
+- UPI payments are not reconciled automatically; there is no payment gateway.
 
 ## Checks
 

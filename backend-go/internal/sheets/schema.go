@@ -47,7 +47,7 @@ var userColumns = []string{"id", "username", "bcrypt_hash", "display_name", "rol
 
 var quotationColumns = []string{"quotation_id", "created_at", "updated_at", "owner", "client_name", "project_name", "phone", "email", "site_location", "quote_date", "scope_of_work", "include_gst", "gst_rate", "items_json", "subtotal", "tax", "total", "status", "client_id", "share_link_id", "viewed_at", "sent_at", "template_id", "source_quotation_id", "payment_status", "payments"}
 
-var billColumns = []string{"bill_id", "created_at", "updated_at", "owner", "client_name", "project_name", "phone", "email", "site_location", "bill_date", "billing_notes", "include_gst", "gst_rate", "items_json", "subtotal", "tax", "total", "status", "client_id", "source_quotation_id", "payment_status", "due_date", "template_id", "payments"}
+var billColumns = []string{"bill_id", "created_at", "updated_at", "owner", "client_name", "project_name", "phone", "email", "site_location", "bill_date", "billing_notes", "include_gst", "gst_rate", "items_json", "subtotal", "tax", "total", "status", "client_id", "source_quotation_id", "payment_status", "due_date", "template_id", "payments", "invoice_number"}
 
 var clientColumns = []string{"client_id", "owner_id", "name", "phone", "email", "address", "notes", "created_at", "updated_at", "status"}
 
@@ -61,7 +61,7 @@ var employeeAttendanceActivityColumns = []string{"activity_id", "owner_id", "att
 
 var shareLinkColumns = []string{"share_id", "owner_id", "document_type", "document_id", "token_hash", "created_at", "expires_at", "revoked_at", "first_viewed_at", "last_viewed_at", "view_count"}
 
-var businessProfileColumns = []string{"user_id", "business_name", "logo_url", "phone", "email", "address", "gstin", "quote_prefix", "terms", "updated_at", "website"}
+var businessProfileColumns = []string{"user_id", "business_name", "logo_url", "phone", "email", "address", "gstin", "quote_prefix", "terms", "updated_at", "website", "upi_id"}
 
 // tableName uses an optional environment override when set, otherwise the default.
 func tableName(defaultName, override string) string {

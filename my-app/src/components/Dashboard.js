@@ -5,6 +5,18 @@ import { APP_ROUTES } from '../config/routes';
 import { DOCUMENT_TYPES, documentCopy } from '../config/documents';
 import { currency } from '../utils/formatters';
 import { getPaymentSummary, parsePayments } from '../utils/payments';
+import { ageReceivables, billsNeedingAttention, quotesNeedingFollowUp } from '../utils/receivables';
+import { buildPaymentReminderUrl, buildQuoteFollowUpUrl } from '../utils/whatsapp';
+
+const dueLabel = (daysToDue, overdue) => {
+  if (overdue) {
+    if (daysToDue === null) return 'Overdue';
+    const late = Math.abs(daysToDue);
+    return `${late} ${late === 1 ? 'day' : 'days'} overdue`;
+  }
+  if (daysToDue === 0) return 'Due today';
+  return `Due in ${daysToDue} ${daysToDue === 1 ? 'day' : 'days'}`;
+};
 
 const openPipelineStatuses = ['sent', 'viewed', 'accepted'];
 
@@ -45,6 +57,10 @@ function Dashboard({ profile, user, navigate, startNewDocument, savedDocuments, 
     ...(savedDocuments.bill || []).map((entry) => ({ ...entry, type: DOCUMENT_TYPES.bill })),
   ].sort((a, b) => String(b.updatedAt || b.quoteDate || '').localeCompare(String(a.updatedAt || a.quoteDate || ''))).slice(0, 6), [savedDocuments]);
   const firstName = (user?.displayName || user?.username || '').split(' ')[0];
+  const attention = useMemo(() => billsNeedingAttention(savedDocuments.bill || []), [savedDocuments]);
+  const followUps = useMemo(() => quotesNeedingFollowUp(savedDocuments.quotation || []), [savedDocuments]);
+  const ageing = useMemo(() => ageReceivables(savedDocuments.bill || []), [savedDocuments]);
+  const attentionCount = attention.length + followUps.length;
 
   return (
     <div className="dashboard-home">
@@ -86,6 +102,63 @@ function Dashboard({ profile, user, navigate, startNewDocument, savedDocuments, 
           <small>{stats.overdueCount ? 'Follow up with these clients' : 'Nothing overdue'}</small>
         </article>
       </section>
+
+      <div className="dashboard-columns">
+        <section className="panel attention-panel" aria-labelledby="attention-title">
+          <div className="panel-heading">
+            <div><p className="eyebrow">Follow up</p><h2 id="attention-title">Needs attention</h2></div>
+            {attentionCount > 0 && <span className="panel-count">{attentionCount}</span>}
+          </div>
+          {attentionCount === 0 ? (
+            <div className="empty-state compact"><ActionIcon type="save" /><h3>All caught up</h3><p>No overdue bills or quotations waiting on a reply.</p></div>
+          ) : (
+            <ul className="attention-list">
+              {attention.map(({ bill, balance, daysToDue, overdue }) => {
+                const reminderUrl = buildPaymentReminderUrl({ phone: bill.phone, clientName: bill.clientName, businessName: profile?.businessName, invoiceNumber: bill.invoiceNumber, balance, dueDate: bill.dueDate, upiId: profile?.upiId });
+                return (
+                  <li key={`bill-${bill.id}`} className={`attention-item ${overdue ? 'is-overdue' : 'is-due-soon'}`}>
+                    <button type="button" className="attention-main" onClick={() => openDocument(DOCUMENT_TYPES.bill, bill.id, true)} aria-label={`Preview bill for ${bill.clientName || 'client'}`}>
+                      <span className="recent-icon"><ActionIcon type="bill" /></span>
+                      <span className="recent-text"><strong>{bill.clientName || 'Untitled client'}</strong><small>{[bill.invoiceNumber, bill.projectName].filter(Boolean).join(' · ') || 'Bill'}</small></span>
+                      <span className="recent-meta"><strong>{currency(balance)}</strong><span className={`status-badge ${overdue ? 'status-overdue' : 'status-unpaid'}`}>{dueLabel(daysToDue, overdue)}</span></span>
+                    </button>
+                    {reminderUrl ? <a className="attention-action" href={reminderUrl} target="_blank" rel="noopener noreferrer" aria-label={`Send WhatsApp reminder to ${bill.clientName || 'client'}`} title="WhatsApp reminder"><ActionIcon type="message" /></a> : <span className="attention-action is-disabled" title="Add a phone number to send reminders"><ActionIcon type="message" /></span>}
+                  </li>
+                );
+              })}
+              {followUps.map(({ quote, waitingDays }) => {
+                const followUpUrl = buildQuoteFollowUpUrl({ phone: quote.phone, clientName: quote.clientName, businessName: profile?.businessName, projectName: quote.projectName });
+                return (
+                  <li key={`quote-${quote.id}`} className="attention-item is-follow-up">
+                    <button type="button" className="attention-main" onClick={() => openDocument(DOCUMENT_TYPES.quotation, quote.id, true)} aria-label={`Preview quotation for ${quote.clientName || 'client'}`}>
+                      <span className="recent-icon"><ActionIcon type="quotation" /></span>
+                      <span className="recent-text"><strong>{quote.clientName || 'Untitled client'}</strong><small>{quote.projectName || 'Quotation'}</small></span>
+                      <span className="recent-meta"><strong>{currency(quote.total)}</strong><span className={`status-badge status-${quote.status}`}>{`${quote.status === 'viewed' ? 'Viewed' : 'Sent'} ${waitingDays}d ago`}</span></span>
+                    </button>
+                    {followUpUrl ? <a className="attention-action" href={followUpUrl} target="_blank" rel="noopener noreferrer" aria-label={`Send WhatsApp follow-up to ${quote.clientName || 'client'}`} title="WhatsApp follow-up"><ActionIcon type="message" /></a> : <span className="attention-action is-disabled" title="Add a phone number to follow up"><ActionIcon type="message" /></span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="panel ageing-panel" aria-labelledby="ageing-title">
+          <div className="panel-heading">
+            <div><p className="eyebrow">Receivables</p><h2 id="ageing-title">Outstanding by age</h2></div>
+          </div>
+          <p className="ageing-total"><strong>{currency(ageing.total)}</strong><span>to collect on issued bills</span></p>
+          <ul className="ageing-list">
+            {ageing.buckets.map((bucket) => (
+              <li key={bucket.key} className={`ageing-row ageing-${bucket.key}`}>
+                <span className="ageing-label">{bucket.label}<small>{bucket.count} {bucket.count === 1 ? 'bill' : 'bills'}</small></span>
+                <span className="ageing-bar" aria-hidden="true"><span style={{ width: `${ageing.total ? Math.max(bucket.amount ? 3 : 0, (bucket.amount / ageing.total) * 100) : 0}%` }} /></span>
+                <strong>{currency(bucket.amount)}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       <div className="dashboard-columns">
         <section className="panel recent-panel">

@@ -219,6 +219,10 @@ func ConvertQuotationToBill(c *gin.Context) {
 	now := time.Now().UTC()
 	bill := sheets.Bill{ID: newBillID(), CreatedAt: now, UpdatedAt: now, Owner: owner, Client: quote.Client, Project: quote.Project, Phone: quote.Phone, Email: quote.Email, Location: quote.Location, QuoteDate: quote.QuoteDate, Scope: quote.Scope, IncludeGST: quote.IncludeGST, GSTRate: quote.GSTRate, Payload: quote.Payload, Subtotal: quote.Subtotal, Tax: quote.Tax, Total: quote.Total, Status: "draft", ClientID: quote.ClientID, SourceQuotationID: quote.ID}
 	bill.PaymentStatus, bill.Payments = carryQuotationPayments(quote.Payments, bill.Total)
+	if err := assignInvoiceNumber(c.Request.Context(), owner, &bill); err != nil {
+		unavailable(c, "Unable to create bill.")
+		return
+	}
 	if err := sheets.SaveBill(c.Request.Context(), bill); err != nil {
 		unavailable(c, "Unable to create bill.")
 		return

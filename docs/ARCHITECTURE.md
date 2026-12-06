@@ -32,7 +32,7 @@ Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos
 | --- | --- | --- | --- | --- |
 | Users | `id` | n/a | registry | bcrypt in C; legacy plaintext in H; Google subject in I |
 | Quotations | `quotation_id` (`Q-…`) | `owner` (user ID) | **positional A:Z** | A:Q core, R:X metadata, Y payment_status, Z payments JSON |
-| Bills | `bill_id` (`B-…`) | `owner` | **positional A:X** | A:Q core, R:W metadata, X payments JSON |
+| Bills | `bill_id` (`B-…`) | `owner` | **positional A:Y** | A:Q core, R:W metadata, X payments JSON, Y invoice_number |
 | Clients | `client_id` | `owner_id` | **positional A:J** | status active/archived; UI only deletes |
 | Employee | `employee_id` | `owner_id` | registry | never linked to documents |
 | EmployeePayroll | `payroll_id` | `owner_id` | registry | one row per employee per `YYYY-MM` |
@@ -42,7 +42,7 @@ Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos
 | EmployeeAttendance | `attendance_id` | `owner_id` | registry | one row per employee per date |
 | EmployeeAttendanceActivity | `activity_id` | `owner_id` | registry | append-only audit |
 | ShareLinks | `share_id` | `owner_id` | registry | token stored hashed; IST `DD-MM-YYYY HH:MM:SS` |
-| BusinessProfiles | `user_id` | (is the key) | registry | A:J legacy, K website |
+| BusinessProfiles | `user_id` | (is the key) | registry | A:J legacy, K website, L upi_id |
 
 Exact column lists: `backend-go/internal/sheets/schema.go` (source of truth) and the root README.
 

@@ -34,6 +34,8 @@ REACT_APP_ENV=local
 - Client search, add/edit/delete, contact autofill, and linked quotation/bill history
 - Employee directory with search, add/edit/delete, and active/inactive archive (inactive rows hidden by default) plus WhatsApp and call shortcuts; employees are never linked to quotations or bills
 - Document lifecycle controls for quotations and bills, quotation accepted/declined decisions (auto-marked `viewed` when a share link opens), and optional bill due dates. Quotations and bills track recorded payments by date and amount with a derived payment status; the payment-records panel with a Total/Received/Pending summary renders only for `partially_paid` documents, and payment details stay hidden for `cancelled` documents. Converting a quotation to a bill carries its recorded payments into the bill.
+- Dashboard collections: Needs attention list with WhatsApp reminder/follow-up drafts, and outstanding-by-age panel
+- Bill invoice numbers (server-assigned) in the preview, library and PDF; due date on the bill PDF and share page; UPI QR on bill PDFs and share pages when the profile has a UPI ID; Revoke button for share links
 - Quotation-to-bill conversion, public links, and prefilled WhatsApp drafts
 - Admin user search, creation, activation/deactivation, and password resets in an admin-only workspace
 - Per-library search (by username, client name, or project) and collapsible library tiles that reveal status and payment controls on click
@@ -60,6 +62,8 @@ Share revocation is available through API service helpers but has no UI button. 
 - `src/components/DocumentStatus.js`, `src/config/statuses.js`: lifecycle/payment controls
 - `src/utils/quotation.js`: save/reopen metadata and pricing helpers; also `src/utils/payments.js` for payment records and summaries
 - `src/utils/pdf.js`: PDF export
+- `src/utils/receivables.js`: dashboard Needs attention (overdue / due-soon bills, quote follow-ups) and receivables ageing
+- `src/utils/upi.js`: `upi://pay` links and lazily loaded QR images (`qrcode`) for bill PDFs and bill share pages
 - `src/utils/documentPdf.js`: shared on-demand jsPDF/AutoTable quotation/bill renderer; separate generation and download actions. `quotationPdf.js` retains a compatibility export.
 - `src/components/ModalOverlay.js`, `SaveStatus.js`: shared popup backdrop and save-status primitives
 - `src/components/AppShell.js`: signed-in chrome (top bar, sidebar, bottom nav); `Dashboard.js`: overview stats (`summarizeDocuments`) and recent documents

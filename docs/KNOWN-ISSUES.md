@@ -19,7 +19,6 @@ Found during a full code read on 2026-12-06. Each item cites the code. When you 
 
 | # | Doc says | Code says | Where |
 | --- | --- | --- | --- |
-| D2 | "Share revocation has API support and frontend service helpers" | No frontend revoke helper exists; `services/shares.js` only has `fetchPublicShare`. The API `DELETE …/share` exists. | `README.md` Current Limitations, `my-app/README.md` |
 | D3 | "Document templates and library search/filter controls are not implemented" | Library search **is** implemented | `my-app/README.md` line 46 vs `DocumentLibraryModal.js` |
 | D4 | Root README lists `SHEET_TAB_*` without payroll tabs and implies the quotation, bill, and client overrides work | Payroll overrides exist; those three overrides are ignored (#1). AGENTS.md was corrected on 2026-12-06. | `README.md` Google Sheets section, `internal/config/config.go` |
 | D5 | Backend README persistence list omits `EmployeePayrollStates` and `EmployeePayrollActivity` | Both tabs are required | `backend-go/README.md` "Persistence uses…" |

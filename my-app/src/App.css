@@ -2944,3 +2944,57 @@ span.status-badge, .status-badge {
   .employee-kpi-grid { gap: 0.6rem; }
   .payroll-entry-form { grid-template-columns: 1fr; }
 }
+
+/* ===========================================================
+   Phase 1 (2026-12): collections, invoice numbers, UPI
+   =========================================================== */
+.empty-state.compact { padding: 1.5rem 1rem; }
+.attention-list, .ageing-list { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.attention-item { display: flex; align-items: center; gap: 0.4rem; border-radius: 12px; }
+.attention-item:hover { background: var(--surface-2); }
+.attention-main { display: flex; flex: 1; align-items: center; gap: 0.85rem; min-width: 0; padding: 0.65rem 0.5rem; border: 0; border-radius: 12px; color: var(--ink); background: transparent; text-align: left; cursor: pointer; }
+.attention-item .recent-icon { color: var(--b); background: var(--b-soft); }
+.attention-item.is-follow-up .recent-icon { color: var(--q); background: var(--q-soft); }
+.attention-item.is-overdue .recent-icon { color: var(--danger); background: var(--danger-soft); }
+.attention-action { display: grid; flex: none; place-items: center; width: 40px; height: 40px; margin-right: 0.35rem; border: 1px solid var(--line); border-radius: 10px; color: #128c4a; background: var(--surface); text-decoration: none; }
+.attention-action:hover { border-color: #128c4a; background: #eafaf1; }
+.attention-action.is-disabled { color: var(--muted); opacity: 0.45; cursor: not-allowed; }
+.attention-action.is-disabled:hover { border-color: var(--line); background: var(--surface); }
+.attention-action .action-icon { width: 1.2rem; height: 1.2rem; }
+.ageing-total { display: grid; gap: 0.15rem; margin: 0 0 0.9rem; }
+.ageing-total strong { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ageing-total span { color: var(--muted); font-size: 0.85rem; }
+.ageing-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.45rem 0; }
+.ageing-list .ageing-label { display: grid; color: var(--ink-2); font-size: 0.85rem; font-weight: 600; }
+.ageing-label small { color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+.ageing-bar { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
+.ageing-bar span { display: block; height: 100%; border-radius: inherit; background: var(--b); }
+.ageing-days31 .ageing-bar span { background: var(--warn); }
+.ageing-days61 .ageing-bar span, .ageing-days90 .ageing-bar span { background: var(--danger); }
+.ageing-row > strong { font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Invoice number chip in library tiles and the preview header. */
+.document-number, .saved-quotation-card span.document-number, .library-meta span.document-number { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; color: var(--b); background: var(--b-soft); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+.field-hint { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.78rem; font-weight: 400; line-height: 1.4; }
+.share-link-result .danger-action { flex: none; }
+
+/* Public share: number, due date, UPI pay block. */
+.public-share-date { display: grid; justify-items: end; gap: 0.15rem; text-align: right; }
+.public-share-date .public-share-number { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; }
+.public-share-date small { color: var(--danger); font-size: 0.8rem; font-weight: 600; }
+.public-share-upi { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+.public-share-upi img { flex: none; width: 132px; height: 132px; border-radius: 8px; background: #fff; }
+.public-share-upi > div { display: grid; gap: 0.25rem; min-width: 0; }
+.public-share-upi small { color: var(--muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.public-share-upi strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.public-share-upi span { color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.public-share-upi .primary-action { justify-self: start; margin-top: 0.35rem; text-decoration: none; }
+.public-share-upi p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.8rem; }
+
+@media (max-width: 760px) {
+  .ageing-row { grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: 0.5rem; }
+  .public-share-upi { flex-direction: column; align-items: stretch; text-align: center; }
+  .public-share-upi img { align-self: center; }
+  .public-share-upi > div { justify-items: center; }
+  .public-share-upi .primary-action { justify-self: stretch; justify-content: center; }
+}

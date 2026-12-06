@@ -43,7 +43,7 @@ func GetThing(c *gin.Context) {
 Two styles coexist:
 
 1. **Schema registry (preferred for new code):** declare a `Table` in `schema.go` with its column list, then use `readTable` / `appendTable` / `updateTableRow` / `deleteTableRow`, `t.cells(row, trim).get("col")`, and `buildRow(t, func(col string) string {...})`. Ranges come from the column count, and `SHEET_TAB_*` overrides work. Used by Users, Employee*, ShareLinks, and BusinessProfiles.
-2. **Legacy positional (Quotations, Bills, Clients):** hard-coded ranges (`"Quotations!A2:Z"`, `"Bills!A2:X"`, `"Clients!A2:J"`) and index-based `fromRow`/`toRow`. Their `SHEET_TAB_*` overrides have **no effect**. When you add a column here, update the struct, `fromRow` (use the tolerant `get(i)`), `toRow`, **every** hard-coded range string, and the column list in `schema.go`, which only serves as documentation for these tabs.
+2. **Legacy positional (Quotations, Bills, Clients):** hard-coded ranges (`"Quotations!A2:Z"`, `"Bills!A2:Y"`, `"Clients!A2:J"`) and index-based `fromRow`/`toRow`. Their `SHEET_TAB_*` overrides have **no effect**. When you add a column here, update the struct, `fromRow` (use the tolerant `get(i)`), `toRow`, **every** hard-coded range string, and the column list in `schema.go`, which only serves as documentation for these tabs.
 
 The `Row int \`json:"-"\`` field carries the 1-based sheet row for updates and deletes.
 

@@ -22,6 +22,7 @@ import {
   listDocuments,
   saveDocumentRequest,
   createDocumentShare,
+  revokeDocumentShare,
   convertQuotationToBill,
   updateDocumentStatus,
 } from './services/documents';
@@ -164,7 +165,7 @@ function App() {
       }
 
       setActiveQuotationId(data.id);
-      setQuotation((current) => ({ ...current, status: data.status || 'draft', paymentStatus: data.paymentStatus || 'unpaid' }));
+      setQuotation((current) => ({ ...current, status: data.status || 'draft', paymentStatus: data.paymentStatus || 'unpaid', invoiceNumber: data.invoiceNumber || '' }));
       upsertDocument(documentType, data);
       setSaveStatus('Saved');
       trackAction(ANALYTICS_EVENTS.quotationSaveSucceeded, {
@@ -419,6 +420,22 @@ function App() {
     }
   };
 
+  const revokeShare = async () => {
+    if (!activeQuotationId) return;
+    if (!window.confirm('Revoke this share link? Anyone who opens it afterwards will see "Link unavailable".')) return;
+    try {
+      const { response, data } = await revokeDocumentShare(documentType, activeQuotationId);
+      if (!response.ok) {
+        setSaveStatus(data?.error || 'Unable to revoke share link.');
+        return;
+      }
+      setActiveShareUrl('');
+      setSaveStatus('Share link revoked.');
+    } catch {
+      setSaveStatus('Unable to revoke share link. Please try again.');
+    }
+  };
+
   const convertCurrentQuotationToBill = async () => {
     if (!activeQuotationId || documentType !== DOCUMENT_TYPES.quotation) return;
     if (!await saveQuotation('convert')) return;
@@ -568,6 +585,7 @@ function App() {
         saveQuotation={saveQuotation}
         downloadPdf={handleDownloadPdf}
         createShare={createShare}
+        revokeShare={revokeShare}
         shareUrl={activeShareUrl}
         convertToBill={convertCurrentQuotationToBill}
         goBack={goBack}

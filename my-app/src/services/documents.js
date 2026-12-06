@@ -18,4 +18,6 @@ export const updateDocumentStatus = (type, id, payload) => apiRequest('PATCH', `
 
 export const createDocumentShare = (type, id) => apiRequest('POST', `${pathFor(type, id)}/share`);
 
+export const revokeDocumentShare = (type, id) => apiRequest('DELETE', `${pathFor(type, id)}/share`);
+
 export const convertQuotationToBill = (id) => apiRequest('POST', `/api/v1/quotations/${id}/convert-to-bill`);

@@ -60,6 +60,10 @@ func CreateBill(c *gin.Context) {
 	bill.Payments = ""
 	bill.CreatedAt = time.Now().UTC()
 	bill.UpdatedAt = bill.CreatedAt
+	if err := assignInvoiceNumber(c.Request.Context(), owner, &bill); err != nil {
+		unavailable(c, "Unable to save bill.")
+		return
+	}
 	if err := sheets.SaveBill(c.Request.Context(), bill); err != nil {
 		unavailable(c, "Unable to save bill.")
 		return
@@ -88,6 +92,7 @@ func UpdateBill(c *gin.Context) {
 	}
 	bill.ID, bill.Owner, bill.Row, bill.CreatedAt = existing.ID, owner, existing.Row, existing.CreatedAt
 	bill.Status, bill.SourceQuotationID, bill.PaymentStatus, bill.TemplateID, bill.Payments = existing.Status, existing.SourceQuotationID, existing.PaymentStatus, existing.TemplateID, existing.Payments
+	bill.InvoiceNumber = existing.InvoiceNumber
 	if !c.GetBool("clientIDProvided") {
 		bill.ClientID = existing.ClientID
 	}

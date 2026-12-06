@@ -21,7 +21,7 @@ function DocumentLibraryModal({ pathname, documents, openDocument, deleteDocumen
   const entries = (documents[type] || []).filter((entry) => {
     const needle = query.trim().toLowerCase();
     if (!needle) return true;
-    return [entry.clientName, entry.projectName, entry.owner].filter(Boolean).some((field) => String(field).toLowerCase().includes(needle));
+    return [entry.clientName, entry.projectName, entry.owner, entry.invoiceNumber].filter(Boolean).some((field) => String(field).toLowerCase().includes(needle));
   });
   const toggleEntry = (id) => setOpenEntry((current) => current === id ? null : id);
   return <ModalOverlay onClose={goBack} backdropClass="modal-backdrop library-backdrop" sectionClass={`document-library-modal ${type}`} sectionProps={{ 'aria-labelledby': 'document-library-title' }}>
@@ -40,7 +40,7 @@ function DocumentLibraryModal({ pathname, documents, openDocument, deleteDocumen
           const summary = partial ? getPaymentSummary(parsePayments(entry.payments), entry.total) : null;
           return <article className={`saved-quotation-card ${isOpen ? 'is-open' : ''}`} key={entry.id}>
             <div className="library-tile" role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => toggleEntry(entry.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleEntry(entry.id); } }}>
-              <div className="library-document-info"><div className="library-title-row"><strong>{entry.clientName || 'Untitled client'}</strong><span className="library-badges"><StatusBadge status={entry.status || 'draft'} />{(entry.status || 'draft') !== 'cancelled' && <StatusBadge status={entry.paymentStatus || 'unpaid'} />}</span></div><span>{entry.projectName || 'Untitled project'}</span><small className="library-meta"><b>{currency(Number(entry.total || 0))}</b> · {entry.quoteDate || 'No date'}{entry.dueDate ? ` · Due ${entry.dueDate}` : ''}</small>
+              <div className="library-document-info"><div className="library-title-row"><strong>{entry.clientName || 'Untitled client'}</strong><span className="library-badges"><StatusBadge status={entry.status || 'draft'} />{(entry.status || 'draft') !== 'cancelled' && <StatusBadge status={entry.paymentStatus || 'unpaid'} />}</span></div><span>{entry.projectName || 'Untitled project'}</span><small className="library-meta">{entry.invoiceNumber && <span className="document-number">{entry.invoiceNumber}</span>}<b>{currency(Number(entry.total || 0))}</b> · {entry.quoteDate || 'No date'}{entry.dueDate ? ` · Due ${entry.dueDate}` : ''}</small>
                 {summary && <small className="bill-payment-summary">Received {currency(summary.received)} · Pending {currency(summary.pending)} of {currency(summary.total)}</small>}
               </div>
               <div className="saved-actions">

@@ -28,6 +28,9 @@ type publicDocument struct {
 	Subtotal      float64                `json:"subtotal"`
 	Tax           float64                `json:"tax"`
 	Total         float64                `json:"total"`
+	Status        string                 `json:"status,omitempty"`
+	DueDate       string                 `json:"dueDate,omitempty"`
+	InvoiceNumber string                 `json:"invoiceNumber,omitempty"`
 	PaymentStatus string                 `json:"paymentStatus,omitempty"`
 	Payments      string                 `json:"payments,omitempty"`
 	Business      sheets.BusinessProfile `json:"business"`
@@ -173,7 +176,7 @@ func GetPublicShare(c *gin.Context) {
 		quote.UpdatedAt = now
 		_ = sheets.UpdateQuotation(c.Request.Context(), quote)
 	}
-	c.JSON(http.StatusOK, publicDocument{ID: quote.ID, DocumentType: link.DocumentType, ClientName: quote.Client, ProjectName: quote.Project, Phone: quote.Phone, Email: quote.Email, Location: quote.Location, Date: quote.QuoteDate, Scope: quote.Scope, IncludeGST: quote.IncludeGST, GSTRate: quote.GSTRate, Payload: quote.Payload, Subtotal: quote.Subtotal, Tax: quote.Tax, Total: quote.Total, PaymentStatus: quote.PaymentStatus, Payments: quote.Payments, Business: profile, Username: link.OwnerID, ExpiresAt: link.ExpiresAt})
+	c.JSON(http.StatusOK, publicDocument{ID: quote.ID, DocumentType: link.DocumentType, ClientName: quote.Client, ProjectName: quote.Project, Phone: quote.Phone, Email: quote.Email, Location: quote.Location, Date: quote.QuoteDate, Scope: quote.Scope, IncludeGST: quote.IncludeGST, GSTRate: quote.GSTRate, Payload: quote.Payload, Subtotal: quote.Subtotal, Tax: quote.Tax, Total: quote.Total, Status: quote.Status, DueDate: quote.DueDate, InvoiceNumber: quote.InvoiceNumber, PaymentStatus: quote.PaymentStatus, Payments: quote.Payments, Business: profile, Username: link.OwnerID, ExpiresAt: link.ExpiresAt})
 }
 
 func quotesShouldMarkViewed(status string) bool {

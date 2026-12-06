@@ -4,6 +4,7 @@ import { getTodayDate } from '../config/quotation';
 import { clientInitials } from './formatters';
 import { getPrintableItems } from './quotation';
 import { parsePayments, getPaymentSummary } from './payments';
+import { buildUpiUrl, upiQrDataUrl } from './upi';
 
 const NAVY = '#0b2045';
 const THEMES = {
@@ -101,7 +102,15 @@ export async function generateDocumentPdf({ quotation, items, includeGst, gstPer
   const logo = await loadLogo(logoSource || businessProfile.logoUrl);
   const date = quotation.quoteDate || getTodayDate();
   const suffix = activeQuotationId ? activeQuotationId.slice(-6).toUpperCase() : 'DRAFT';
-  const reference = `${isBill ? 'BILL' : businessProfile.quotePrefix || 'QUOTE'}-${clientInitials(quotation.clientName)}-${date.replaceAll('-', '')}-${suffix}`;
+  // Bills saved after sequential numbering use their invoice number (INV/2026-27/001).
+  const reference = isBill && quotation.invoiceNumber ? quotation.invoiceNumber
+    : `${isBill ? 'BILL' : businessProfile.quotePrefix || 'QUOTE'}-${clientInitials(quotation.clientName)}-${date.replaceAll('-', '')}-${suffix}`;
+  const dueDate = isBill && /^\d{4}-\d{2}-\d{2}$/.test(quotation.dueDate || '') ? quotation.dueDate : '';
+  // Scan-to-pay UPI QR for the balance still owed on a live, unpaid bill.
+  const upiBalance = getPaymentSummary(parsePayments(quotation.payments), total).pending;
+  const upiUrl = isBill && quotation.status !== 'cancelled' && quotation.paymentStatus !== 'paid' && upiBalance > 0
+    ? buildUpiUrl({ upiId: businessProfile.upiId, payeeName: businessProfile.businessName, amount: upiBalance, note: quotation.invoiceNumber || `Bill for ${quotation.clientName || 'client'}` }) : '';
+  const upiQr = upiUrl ? await upiQrDataUrl(upiUrl, 300).catch(() => '') : '';
   const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const client = String(quotation.clientName || 'client').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'client';
   const filename = `${isBill ? 'bill' : 'quotation'}-${client}-${date.slice(8, 10)}${months[Number(date.slice(5, 7)) - 1]}.pdf`;
@@ -153,7 +162,7 @@ export async function generateDocumentPdf({ quotation, items, includeGst, gstPer
   decoration();
   const brand = wrap(businessProfile.businessName || 'Your Business', 99, 20, true);
   const refLines = wrap(`#${reference}`, 48, 9);
-  const headerHeight = Math.max(29, logo ? 29 : brand.length * 8.1, 22 + refLines.length * 3.7);
+  const headerHeight = Math.max(29, logo ? 29 : brand.length * 8.1, 22 + refLines.length * 3.7 + (dueDate ? 6 : 0));
   if (headerHeight > 90) throw new Error('Business name or quotation prefix is too long for the quotation header.');
   if (logo) {
     const w = Math.min(99, 29 * logo.ratio);
@@ -171,6 +180,10 @@ export async function generateDocumentPdf({ quotation, items, includeGst, gstPer
   const dateY = 39 + refLines.length * 3.7 + 3;
   text('Date of Issue', 127, dateY, 10, false, PRIMARY);
   text(date, 163, dateY, 10);
+  if (dueDate) {
+    text('Due Date', 127, dateY + 6, 10, false, PRIMARY);
+    text(dueDate, 163, dateY + 6, 10, true);
+  }
 
   const clientTop = 20 + headerHeight + 5;
   // Address is placed last and gets the widest column so long addresses do not
@@ -209,11 +222,22 @@ export async function generateDocumentPdf({ quotation, items, includeGst, gstPer
     willDrawPage: ({ pageNumber }) => { if (pageNumber > 1) { decoration(); compactHeader(); } },
   });
   const panelHeight = paymentSummary ? (includeGst ? 61 : 53) : (includeGst ? 43 : 32);
+  const qrSize = 30;
+  const qrBlockHeight = upiQr ? qrSize + 12 : 0;
   let totalTop = pdf.lastAutoTable.finalY + 5;
-  if (totalTop + panelHeight > pageBottom) {
+  if (totalTop + Math.max(panelHeight, qrBlockHeight) > pageBottom) {
     pdf.addPage(); decoration(); totalTop = compactHeader() + 7;
   }
   const totalX = 100;
+  if (upiQr) {
+    pdf.setDrawColor(RULE); pdf.setLineWidth(0.25); pdf.setFillColor('#ffffff');
+    pdf.roundedRect(MARGIN, totalTop, 88, qrBlockHeight, 1.5, 1.5, 'FD');
+    pdf.addImage(upiQr, 'PNG', MARGIN + 3, totalTop + 3, qrSize, qrSize);
+    text('Scan to pay via UPI', MARGIN + qrSize + 7, totalTop + 9, 10, true, PRIMARY);
+    text(amount(upiBalance), MARGIN + qrSize + 7, totalTop + 16, 12, true);
+    text(wrap(businessProfile.upiId, 47, 8), MARGIN + qrSize + 7, totalTop + 22, 8);
+    text(wrap('Works with any UPI app. Please share the payment reference after paying.', 82, 7), MARGIN + 3, totalTop + qrSize + 6.5, 7, false, PRIMARY);
+  }
   pdf.setFillColor(PALE);
   pdf.roundedRect(totalX, totalTop, 104, panelHeight, 1.5, 1.5, 'F');
   const fittedAmount = (value, y, size, color = NAVY, maxWidth = 52) => {

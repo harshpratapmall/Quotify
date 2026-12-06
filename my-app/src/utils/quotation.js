@@ -100,6 +100,7 @@ export const parseSavedQuotationPayload = (saved) => {
       dueDate: saved.dueDate || '',
       status: saved.status || 'draft',
       paymentStatus: saved.paymentStatus || 'unpaid',
+      invoiceNumber: saved.invoiceNumber || '',
       payments: saved.payments || [],
     },
     items: Array.isArray(payload?.items) && payload.items.length
