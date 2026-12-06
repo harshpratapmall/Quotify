@@ -40,7 +40,7 @@ func employeeForPayroll(c *gin.Context) (string, sheets.Employee, bool) {
 	}
 	e, err := sheets.GetEmployee(c.Request.Context(), owner, c.Param("id"))
 	if err != nil {
-		unavailable(c, "Unable to load employee.")
+		unavailableErr(c, "Unable to load employee.", err)
 		return "", e, false
 	}
 	if e.ID == "" {
@@ -56,7 +56,7 @@ func activity(c *gin.Context, owner, employee, period, action, detail, entityTyp
 func locked(c *gin.Context, owner, employee, period string) bool {
 	s, err := sheets.GetEmployeePayrollState(c.Request.Context(), owner, employee, period)
 	if err != nil {
-		unavailable(c, "Unable to load payroll state.")
+		unavailableErr(c, "Unable to load payroll state.", err)
 		return true
 	}
 	if s.State == "finalized" {
@@ -145,22 +145,22 @@ func GetEmployeePayroll(c *gin.Context) {
 	}
 	records, err := sheets.ListEmployeePayroll(c.Request.Context(), owner, e.ID)
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	entries, err := sheets.ListEmployeePayrollEntries(c.Request.Context(), owner, e.ID)
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	payroll, err := summariesWithStates(c, owner, e.ID, records, entries)
 	if err != nil {
-		unavailable(c, "Unable to load payroll state.")
+		unavailableErr(c, "Unable to load payroll state.", err)
 		return
 	}
 	log, err := sheets.ListEmployeePayrollActivity(c.Request.Context(), owner, e.ID)
 	if err != nil {
-		unavailable(c, "Unable to load payroll activity.")
+		unavailableErr(c, "Unable to load payroll activity.", err)
 		return
 	}
 	sort.Slice(log, func(i, j int) bool { return log[i].OccurredAt > log[j].OccurredAt })
@@ -188,7 +188,7 @@ func SaveEmployeePayroll(c *gin.Context) {
 	}
 	p, err := sheets.GetEmployeePayrollRecord(c.Request.Context(), owner, e.ID, in.Period)
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	now := payrollStamp()
@@ -203,7 +203,7 @@ func SaveEmployeePayroll(c *gin.Context) {
 		err = sheets.UpdateEmployeePayroll(c.Request.Context(), p)
 	}
 	if err != nil {
-		unavailable(c, "Unable to save payroll.")
+		unavailableErr(c, "Unable to save payroll.", err)
 		return
 	}
 	activity(c, owner, e.ID, in.Period, action, "Base salary saved.", "payroll", p.ID)
@@ -265,7 +265,7 @@ func CreateEmployeePayrollEntry(c *gin.Context) {
 	v.CreatedAt = now
 	v.UpdatedAt = now
 	if err := sheets.SaveEmployeePayrollEntry(c.Request.Context(), v); err != nil {
-		unavailable(c, "Unable to save payroll entry.")
+		unavailableErr(c, "Unable to save payroll entry.", err)
 		return
 	}
 	activity(c, owner, e.ID, v.Period, "entry_created", v.Type, "entry", v.ID)
@@ -278,7 +278,7 @@ func UpdateEmployeePayrollEntry(c *gin.Context) {
 	}
 	old, err := sheets.GetEmployeePayrollEntry(c.Request.Context(), owner, e.ID, c.Param("entryId"))
 	if err != nil {
-		unavailable(c, "Unable to load payroll entry.")
+		unavailableErr(c, "Unable to load payroll entry.", err)
 		return
 	}
 	if old.ID == "" {
@@ -297,7 +297,7 @@ func UpdateEmployeePayrollEntry(c *gin.Context) {
 	v.UpdatedAt = payrollStamp()
 	v.Row = old.Row
 	if err := sheets.UpdateEmployeePayrollEntry(c.Request.Context(), v); err != nil {
-		unavailable(c, "Unable to update payroll entry.")
+		unavailableErr(c, "Unable to update payroll entry.", err)
 		return
 	}
 	activity(c, owner, e.ID, v.Period, "entry_updated", v.Type, "entry", v.ID)
@@ -310,7 +310,7 @@ func DeleteEmployeePayrollEntry(c *gin.Context) {
 	}
 	v, err := sheets.GetEmployeePayrollEntry(c.Request.Context(), owner, e.ID, c.Param("entryId"))
 	if err != nil {
-		unavailable(c, "Unable to load payroll entry.")
+		unavailableErr(c, "Unable to load payroll entry.", err)
 		return
 	}
 	if v.ID == "" {
@@ -321,7 +321,7 @@ func DeleteEmployeePayrollEntry(c *gin.Context) {
 		return
 	}
 	if err := sheets.DeleteEmployeePayrollEntry(c.Request.Context(), v.Row); err != nil {
-		unavailable(c, "Unable to delete payroll entry.")
+		unavailableErr(c, "Unable to delete payroll entry.", err)
 		return
 	}
 	activity(c, owner, e.ID, v.Period, "entry_deleted", v.Type, "entry", v.ID)
@@ -346,17 +346,17 @@ func employeePayrollRegister(c *gin.Context, detailed bool) {
 	}
 	employees, err := sheets.ListEmployees(c.Request.Context(), owner)
 	if err != nil {
-		unavailable(c, "Unable to load employees.")
+		unavailableErr(c, "Unable to load employees.", err)
 		return
 	}
 	records, err := sheets.ListEmployeePayroll(c.Request.Context(), owner, "")
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	entries, err := sheets.ListEmployeePayrollEntries(c.Request.Context(), owner, "")
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	byEmployee := map[string][]sheets.EmployeePayroll{}
@@ -423,7 +423,7 @@ func SetEmployeePayrollFinalization(c *gin.Context, final bool) {
 	}
 	s, err := sheets.GetEmployeePayrollState(c.Request.Context(), owner, e.ID, period)
 	if err != nil {
-		unavailable(c, "Unable to load payroll state.")
+		unavailableErr(c, "Unable to load payroll state.", err)
 		return
 	}
 	user, _, _ := authenticatedUser(c)
@@ -442,7 +442,7 @@ func SetEmployeePayrollFinalization(c *gin.Context, final bool) {
 	}
 	s.UpdatedAt = now
 	if err := sheets.SaveEmployeePayrollState(c.Request.Context(), s); err != nil {
-		unavailable(c, "Unable to save payroll state.")
+		unavailableErr(c, "Unable to save payroll state.", err)
 		return
 	}
 	action := "reopened"
@@ -464,19 +464,19 @@ func GetEmployeePayslip(c *gin.Context) {
 	}
 	records, err := sheets.ListEmployeePayroll(c.Request.Context(), owner, e.ID)
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	entries, err := sheets.ListEmployeePayrollEntries(c.Request.Context(), owner, e.ID)
 	if err != nil {
-		unavailable(c, "Unable to load payroll.")
+		unavailableErr(c, "Unable to load payroll.", err)
 		return
 	}
 	for _, s := range buildPayrollSummaries(records, entries) {
 		if s.Period == period {
 			profile, err := sheets.GetBusinessProfile(c.Request.Context(), owner)
 			if err != nil {
-				unavailable(c, "Unable to load business profile.")
+				unavailableErr(c, "Unable to load business profile.", err)
 				return
 			}
 			c.JSON(http.StatusOK, gin.H{"employee": e, "payroll": s, "businessProfile": profile})

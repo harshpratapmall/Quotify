@@ -2,7 +2,9 @@ package sheets
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -128,7 +130,7 @@ func DeleteEmployeePayrollEntry(ctx context.Context, row int) error {
 }
 
 func ListEmployeePayrollStates(ctx context.Context, owner, employeeID string) ([]EmployeePayrollState, error) {
-	rows, err := readTable(ctx, employeePayrollStateTable)
+	rows, err := readOptionalTable(ctx, employeePayrollStateTable)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +184,7 @@ func SaveEmployeePayrollState(ctx context.Context, s EmployeePayrollState) error
 	return appendTable(ctx, employeePayrollStateTable, [][]string{row})
 }
 func ListEmployeePayrollActivity(ctx context.Context, owner, employeeID string) ([]EmployeePayrollActivity, error) {
-	rows, err := readTable(ctx, employeePayrollActivityTable)
+	rows, err := readOptionalTable(ctx, employeePayrollActivityTable)
 	if err != nil {
 		return nil, err
 	}
@@ -252,3 +254,15 @@ func payrollEntryToRow(e EmployeePayrollEntry) []string {
 	return []string{e.ID, e.OwnerID, e.EmployeeID, e.Period, e.Type, strconv.FormatFloat(e.Amount, 'f', 2, 64), e.EntryDate, e.Label, e.Note, e.RecoveryPeriod, e.CreatedAt, e.UpdatedAt}
 }
 func NewPayrollID(prefix string) string { return fmt.Sprintf("%s%d", prefix, time.Now().UnixNano()) }
+
+// readOptionalTable reads a tab that only adds to existing data (month locks,
+// audit history). If the tab has not been created yet it reads as empty and logs
+// a warning, so the payroll page still loads; writes to it still fail loudly.
+func readOptionalTable(ctx context.Context, t Table) ([][]string, error) {
+	rows, err := readTable(ctx, t)
+	if errors.Is(err, ErrMissingTab) {
+		log.Printf("sheets: tab %q is missing; treating it as empty. Create it with headers: %s", t.Name, strings.Join(t.Columns, ", "))
+		return nil, nil
+	}
+	return rows, err
+}

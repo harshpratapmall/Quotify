@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -13,6 +14,13 @@ func unauthorized(c *gin.Context) {
 
 func unavailable(c *gin.Context, message string) {
 	c.JSON(http.StatusServiceUnavailable, gin.H{"error": message})
+}
+
+// unavailableErr is unavailable plus a server log line with the real cause
+// (Sheets range and Google's message; never request bodies or personal data).
+func unavailableErr(c *gin.Context, message string, err error) {
+	log.Printf("%s %s: %s: %v", c.Request.Method, c.FullPath(), message, err)
+	unavailable(c, message)
 }
 
 func badRequest(c *gin.Context, message string) {
