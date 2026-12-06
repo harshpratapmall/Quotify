@@ -13,8 +13,6 @@ const navItems = [
   { route: APP_ROUTES.employees, label: 'Employees', short: 'Team', icon: 'team' },
 ];
 
-const initials = (value = '') => value.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || 'BD';
-
 const isActive = (pathname, route) => {
   if (route === APP_ROUTES.employees) return pathname === route || pathname.startsWith('/employees/');
   if (route === APP_ROUTES.quotations) return pathname === route || pathname.startsWith('/quotation/');
