@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { upload } from '@vercel/blob/client';
 import ActionIcon from './ActionIcon';
 import ActionButton from './ActionButton';
+import ConnectedWebsites from './ConnectedWebsites';
 import IconButton from './IconButton';
 import SaveStatus from './SaveStatus';
 import UserGuide from './UserGuide';
@@ -180,6 +181,7 @@ function BusinessProfile({ profile, setProfile, saveProfile, navigate }) {
           </div>
         </form>
       )}
+      {!isEditing && <ConnectedWebsites />}
       {showGuide && <UserGuide />}
     </div>
   );

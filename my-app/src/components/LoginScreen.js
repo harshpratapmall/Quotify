@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import businessDeskLogo from '../assets/business-desk-logo.png';
 
-function LoginScreen({ onLogin, onGoogleLogin, isLoggingIn, error }) {
+function LoginScreen({ onLogin, onGoogleLogin, isLoggingIn, error, notice }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
@@ -29,6 +29,7 @@ function LoginScreen({ onLogin, onGoogleLogin, isLoggingIn, error }) {
           <p className="eyebrow">Secure access</p>
           <h2>Sign in to your workspace</h2>
           <p className="login-help">Use the Business Desk account shared with you by your administrator.</p>
+          {notice && <p className="login-notice" role="status">{notice}</p>}
           <label>
             Username
             <input type="text" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter your username" required />

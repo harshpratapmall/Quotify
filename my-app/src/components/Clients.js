@@ -7,6 +7,7 @@ import WorkspaceControls from './WorkspaceControls';
 import StatusBadge from './StatusBadge';
 import { APP_ROUTES } from '../config/routes';
 import { avatarInitials, currency } from '../utils/formatters';
+import { confirmAction } from '../utils/confirmAction';
 import { createClient, deleteClient, listClients, listClientDocuments, updateClient } from '../services/clients';
 
 const emptyClient = { name: '', phone: '', email: '', address: '', notes: '' };
@@ -85,7 +86,7 @@ const [loadingDocuments, setLoadingDocuments] = useState(false);
 
   const remove = async () => {
     if (!editingId) return;
-    if (!window.confirm('Delete this client? Saved quotations and bills for this client keep their client name but will no longer appear in the client history. This cannot be undone.')) return;
+    if (!await confirmAction('Delete this client? Saved quotations and bills for this client keep their client name but will no longer appear in the client history. This cannot be undone.')) return;
     setMessage('Deleting...');
     try {
       const result = await deleteClient(editingId);

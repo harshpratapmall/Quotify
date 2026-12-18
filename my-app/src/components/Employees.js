@@ -9,6 +9,7 @@ import { clearAttendance, createEmployee, deleteEmployee, fetchAttendanceRegiste
 import { buildEmployeeWhatsAppUrl, buildPhoneLink } from '../utils/whatsapp';
 import { downloadPayrollSummary } from '../utils/payrollPdf';
 import { avatarInitials } from '../utils/formatters';
+import { confirmAction } from '../utils/confirmAction';
 
 const emptyEmployee = { name: '', phone: '', email: '', address: '', designation: '', notes: '', status: 'active' };
 const currentMonth = () => {
@@ -102,7 +103,7 @@ function Employees({ navigate, pathname }) {
 
   const remove = async (id) => {
     if (!id) return;
-    if (!window.confirm('Delete this employee? This cannot be undone.')) return;
+    if (!await confirmAction('Delete this employee? This cannot be undone.')) return;
     setMessage('Deleting...');
     try {
       const result = await deleteEmployee(id);

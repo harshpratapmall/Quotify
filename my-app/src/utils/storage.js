@@ -35,7 +35,11 @@ export const saveQuotationDraft = (userId, draft, type = 'quotation') => {
   }
 
   if (userId) {
-    window.sessionStorage.setItem(getDocumentDraftKey(userId, type), JSON.stringify(draft));
+    try {
+      window.sessionStorage.setItem(getDocumentDraftKey(userId, type), JSON.stringify(draft));
+    } catch {
+      // Storage can be blocked or full. The draft stays on screen.
+    }
   }
 };
 

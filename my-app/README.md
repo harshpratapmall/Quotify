@@ -23,6 +23,7 @@ REACT_APP_ENV=local
 
 ## Main Responsibilities
 
+- Open inside approved partner websites without a second login (`utils/partnerSession.js`, `components/PartnerScreen.js`), with a compact layout in `AppShell.js`.
 - Password/Google sign-in and session checks
 - Client-side route transitions
 - User- and document-type-scoped session-storage drafts

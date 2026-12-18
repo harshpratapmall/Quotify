@@ -4,14 +4,22 @@ const defaultOptions = {
   credentials: 'include',
 };
 
-export const request = (path, options = {}) =>
-  fetch(apiUrl(path), {
+// Set when Business Desk runs inside a partner website, where the session cookie
+// is not sent. See utils/partnerSession.js.
+let tokenFor = null;
+export const setTokenProvider = (provider) => { tokenFor = provider; };
+
+export const request = async (path, options = {}) => {
+  const token = tokenFor ? await tokenFor(path) : '';
+  return fetch(apiUrl(path), {
     ...defaultOptions,
     ...options,
     headers: {
       ...(options.headers || {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   });
+};
 
 const parseResponseBody = async (response) => {
   if (typeof response.text === 'function') {

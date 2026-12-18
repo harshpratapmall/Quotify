@@ -1,6 +1,8 @@
 export const APP_ROUTES = {
   home: '/',
   login: '/login',
+  partner: '/partner',
+  connect: '/connect',
   quotationNew: '/quotation/new',
   quotationPreview: '/quotation/preview',
   quotations: '/quotations',

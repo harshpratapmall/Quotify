@@ -21,8 +21,9 @@ const isActive = (pathname, route) => {
 };
 
 // Shared chrome for every signed-in page: top bar, desktop sidebar, and the
-// phone bottom navigation. Feature pop-ups render on top of it.
-function AppShell({ profile, user, pathname, navigate, logout, startNewDocument, children }) {
+// phone bottom navigation. Feature pop-ups render on top of it. Inside a partner
+// website (embedded) one row of links replaces the logo, sidebar and logout.
+function AppShell({ profile, user, pathname, navigate, logout, startNewDocument, embedded = false, children }) {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const createMenuRef = useRef(null);
   const displayName = user?.displayName || user?.username || '';
@@ -49,8 +50,17 @@ function AppShell({ profile, user, pathname, navigate, logout, startNewDocument,
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${embedded ? 'embedded' : ''}`}>
       <header className="topbar">
+        {embedded && (
+          <nav className="embedded-nav" aria-label="Workspace navigation">
+            {navItems.map((item) => (
+              <button type="button" key={item.route} className={`sidebar-link ${item.tone || ''} ${isActive(pathname, item.route) ? 'active' : ''}`} aria-current={isActive(pathname, item.route) ? 'page' : undefined} onClick={() => navigate(item.route)}>
+                <ActionIcon type={item.icon} /><span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <button type="button" className="topbar-brand" onClick={() => navigate(APP_ROUTES.home)} aria-label="Go to overview">
           {profile?.logoUrl ? (
             <img src={profile.logoUrl} alt={`${profile.businessName || 'Business'} logo`} />
@@ -75,12 +85,12 @@ function AppShell({ profile, user, pathname, navigate, logout, startNewDocument,
             <span className="avatar avatar-sm" aria-hidden="true">{avatarInitials(displayName, 'BD')}</span>
             <span className="topbar-user">{displayName}</span>
           </button>
-          <button type="button" className="topbar-icon-action topbar-logout-action" aria-label="Log out" title="Log out" onClick={logout}><ActionIcon type="logout" /></button>
+          {!embedded && <button type="button" className="topbar-icon-action topbar-logout-action" aria-label="Log out" title="Log out" onClick={logout}><ActionIcon type="logout" /></button>}
         </div>
       </header>
 
       <div className="dashboard-layout">
-        <aside className="dashboard-sidebar" aria-label="Workspace navigation">
+        {!embedded && <aside className="dashboard-sidebar" aria-label="Workspace navigation">
           <p className="sidebar-label">Workspace</p>
           {navItems.map((item) => (
             <button type="button" key={item.route} className={`sidebar-link ${item.tone || ''} ${isActive(pathname, item.route) ? 'active' : ''}`} aria-current={isActive(pathname, item.route) ? 'page' : undefined} onClick={() => navigate(item.route)}>
@@ -94,7 +104,7 @@ function AppShell({ profile, user, pathname, navigate, logout, startNewDocument,
           <p className="sidebar-label">Create</p>
           <button type="button" className="sidebar-create quotation-create" onClick={() => launchDocument(DOCUMENT_TYPES.quotation, 'sidebar')}><ActionIcon type="plus" /><span>New quotation</span></button>
           <button type="button" className="sidebar-create bill-create" onClick={() => launchDocument(DOCUMENT_TYPES.bill, 'sidebar')}><ActionIcon type="plus" /><span>New bill</span></button>
-        </aside>
+        </aside>}
 
         <main className="dashboard-main">{children}</main>
       </div>

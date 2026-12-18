@@ -2998,3 +2998,34 @@ span.status-badge, .status-badge {
   .public-share-upi > div { justify-items: center; }
   .public-share-upi .primary-action { justify-self: stretch; justify-content: center; }
 }
+
+/* ---------- Partner websites ---------- */
+.app-shell.embedded .topbar-brand { display: none; }
+.app-shell.embedded .dashboard-layout { display: block; }
+.embedded-nav { display: flex; flex: 1; gap: 0.25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.embedded-nav .sidebar-link { flex: none; width: auto; margin: 0; padding: 0.5rem 0.75rem; white-space: nowrap; }
+.login-notice { margin: 0; padding: 0.75rem 0.9rem; border-radius: 10px; color: var(--q-strong); background: var(--q-soft); font-weight: 500; }
+.partner-page { display: grid; place-items: center; min-height: 100vh; padding: 1.25rem; background: var(--bg); }
+.partner-card { display: grid; gap: 0.9rem; width: min(440px, 100%); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow); }
+.partner-card > img { width: auto; height: 48px; justify-self: start; }
+.partner-card h1 { margin: 0; color: var(--ink); font-size: 1.4rem; }
+.partner-card p { margin: 0; color: var(--ink-2); }
+.partner-card dl { display: grid; gap: 0.75rem; margin: 0; padding: 0.9rem 1rem; border-radius: 12px; background: var(--surface-2); }
+.partner-card dt { color: var(--muted); font-size: 0.8rem; }
+.partner-card dd { margin: 0; overflow-wrap: anywhere; color: var(--ink); font-weight: 600; }
+.partner-card button { width: 100%; min-height: 46px; }
+.partner-card a { color: var(--q-strong); text-align: center; }
+.connected-websites h2 { margin: 0; font-size: 1.1rem; }
+.connected-websites p { margin: 0.35rem 0 0; color: var(--muted); }
+.connected-websites ul { display: grid; gap: 0.6rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.connected-websites li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.connected-websites li span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.connected-websites small { color: var(--muted); }
+.confirm-dialog { width: min(400px, calc(100% - 2rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-lg); color: var(--ink); background: var(--surface); box-shadow: var(--shadow-lg); }
+.confirm-dialog::backdrop { background: rgba(16, 28, 42, 0.5); }
+.confirm-dialog p { margin: 0 0 1.1rem; }
+.confirm-dialog div { display: flex; justify-content: flex-end; gap: 0.6rem; }
+@media (max-width: 760px) {
+  .embedded-nav { display: none; }
+  .app-shell.embedded .topbar-brand { display: flex; }
+}

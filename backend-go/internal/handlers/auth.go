@@ -116,16 +116,37 @@ func RequireAdmin(c *gin.Context) {
 }
 
 func authenticatedUser(c *gin.Context) (sheets.User, int64, bool) {
-	cookie, err := c.Cookie(sessionCookieName)
-	if err != nil {
+	session, valid := currentSession(c)
+	if !valid {
 		return sheets.User{}, 0, false
 	}
-	user, expiresAt, valid := readToken(cookie)
-	if valid {
-		c.Set("username", user.Username)
-		c.Set("user_id", user.ID)
+	c.Set("username", session.User.Username)
+	c.Set("user_id", session.User.ID)
+	return session.User, session.ExpiresAt, true
+}
+
+// currentSession reads the session cookie. Inside a partner's website browsers do
+// not send the cookie, so a partner session may come in the Authorization header.
+func currentSession(c *gin.Context) (sessionClaims, bool) {
+	if token, found := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); found {
+		if session, valid := readSession(token); valid && session.Partner != "" {
+			return session, true
+		}
 	}
-	return user, expiresAt, valid
+	cookie, err := c.Cookie(sessionCookieName)
+	if err != nil {
+		return sessionClaims{}, false
+	}
+	return readSession(cookie)
+}
+
+// directUser accepts only people who signed in to Business Desk itself.
+func directUser(c *gin.Context) (sheets.User, bool) {
+	session, valid := currentSession(c)
+	if !valid || session.Partner != "" {
+		return sheets.User{}, false
+	}
+	return session.User, true
 }
 
 // AuthenticatedUser exported for use in middleware
@@ -146,12 +167,21 @@ func setSessionCookie(c *gin.Context, value string, maxAge int) {
 	c.SetCookie(sessionCookieName, value, maxAge, "/", "", secure, true)
 }
 
+// sessionClaims is the signed content of a session. Partner is set when the
+// person came from a partner product instead of signing in here.
+type sessionClaims struct {
+	User      sheets.User `json:"user"`
+	ExpiresAt int64       `json:"expiresAt"`
+	Partner   string      `json:"partner,omitempty"`
+}
+
 func createToken(user sheets.User) (string, int64, error) {
-	expiresAt := time.Now().Add(sessionDuration).Unix()
-	payloadBytes, err := json.Marshal(struct {
-		User      sheets.User `json:"user"`
-		ExpiresAt int64       `json:"expiresAt"`
-	}{User: user, ExpiresAt: expiresAt})
+	return createSession(user, "", sessionDuration)
+}
+
+func createSession(user sheets.User, partner string, duration time.Duration) (string, int64, error) {
+	expiresAt := time.Now().Add(duration).Unix()
+	payloadBytes, err := json.Marshal(sessionClaims{User: user, ExpiresAt: expiresAt, Partner: partner})
 	if err != nil {
 		return "", 0, err
 	}
@@ -159,21 +189,23 @@ func createToken(user sheets.User) (string, int64, error) {
 }
 
 func readToken(token string) (sheets.User, int64, bool) {
+	session, valid := readSession(token)
+	return session.User, session.ExpiresAt, valid
+}
+
+func readSession(token string) (sessionClaims, bool) {
 	payload := verifyPayload(token)
 	if payload == nil {
-		return sheets.User{}, 0, false
+		return sessionClaims{}, false
 	}
-	var claims struct {
-		User      sheets.User `json:"user"`
-		ExpiresAt int64       `json:"expiresAt"`
-	}
+	var claims sessionClaims
 	if err := json.Unmarshal(payload, &claims); err != nil || claims.User.ID == "" {
-		return sheets.User{}, 0, false
+		return sessionClaims{}, false
 	}
 	if time.Now().Unix() > claims.ExpiresAt {
-		return sheets.User{}, 0, false
+		return sessionClaims{}, false
 	}
-	return claims.User, claims.ExpiresAt, true
+	return claims, true
 }
 
 func createLogoUploadAuthorization(userID string) (string, error) {

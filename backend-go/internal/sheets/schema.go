@@ -40,6 +40,8 @@ var (
 
 	shareLinkTable = Table{Name: tableName("ShareLinks", config.SheetTabShareLinks()), Columns: shareLinkColumns}
 
+	partnerLinkTable = Table{Name: tableName("PartnerLinks", config.SheetTabPartnerLinks()), Columns: partnerLinkColumns}
+
 	businessProfileTable = Table{Name: tableName("BusinessProfiles", config.SheetTabBusinessProfiles()), Columns: businessProfileColumns}
 )
 
@@ -60,6 +62,8 @@ var employeeAttendanceColumns = []string{"attendance_id", "owner_id", "employee_
 var employeeAttendanceActivityColumns = []string{"activity_id", "owner_id", "attendance_id", "employee_id", "attendance_date", "action", "previous_status", "new_status", "actor_id", "occurred_at"}
 
 var shareLinkColumns = []string{"share_id", "owner_id", "document_type", "document_id", "token_hash", "created_at", "expires_at", "revoked_at", "first_viewed_at", "last_viewed_at", "view_count"}
+
+var partnerLinkColumns = []string{"link_id", "partner", "partner_user_id", "partner_label", "user_id", "created_at"}
 
 var businessProfileColumns = []string{"user_id", "business_name", "logo_url", "phone", "email", "address", "gstin", "quote_prefix", "terms", "updated_at", "website", "upi_id"}
 

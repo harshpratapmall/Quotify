@@ -17,6 +17,7 @@ Two-service business workspace for Door2Door Interiors:
 ## Request Routing
 
 - Auth/session: `backend-go/internal/handlers/auth.go`, `google_auth.go`, and `backend-go/internal/sheets/credentials.go`. Shared cookie signing/verification lives in `backend-go/internal/handlers/tokens.go`; all environment reads are centralized in `backend-go/internal/config/config.go`; the shared Google Sheets HTTP transport is `backend-go/internal/sheets/transport.go`; HTTP response helpers are `backend-go/internal/handlers/response.go`; ID generation is `backend-go/internal/handlers/ids.go`; CORS middleware is `backend-go/internal/middleware/cors.go`.
+- Partner sign-in: `backend-go/internal/handlers/partner_auth.go`, `internal/config/partners.go`, `internal/sheets/partner_links.go`; frontend `my-app/src/utils/partnerSession.js` (passes, renewal), `utils/partnerConnect.js`, `PartnerScreen.js`, `PartnerConnect.js`, `ConnectedWebsites.js`. Approved websites are also listed in `my-app/src/config/partners.js` and the `frame-ancestors` rule in `my-app/vercel.json`; change all three together.
 - Quotation API/ownership: `backend-go/internal/handlers/quotations.go`, `backend-go/internal/sheets/quotations.go`.
 - Bill API/ownership: `backend-go/internal/handlers/bills.go`, `backend-go/internal/sheets/bills.go`.
 - Clients/history: `backend-go/internal/handlers/clients.go`, `backend-go/internal/sheets/clients.go`, and `my-app/src/components/Clients.js`. Delete is `DELETE /api/v1/clients/:id`; the archive `PATCH` endpoint remains for compatibility but the UI exposes delete, not archive/restore.
@@ -45,6 +46,8 @@ Two-service business workspace for Door2Door Interiors:
 ## Current Contracts
 
 - Cookie: `quotify_session`, HTTP-only, HMAC-signed, one-hour lifetime.
+- Partner sessions carry a `partner` claim and may arrive as `Authorization: Bearer` (15 minutes). Only a direct login (`directUser`) may connect a partner account. Never match partner accounts by email, and refuse inactive and administrator users.
+- Use `confirmAction` (`my-app/src/utils/confirmAction.js`) instead of `window.confirm`, which some browsers block inside another website's page.
 - Login reads the hard-coded `Users!A2:J` range. Columns are `id, username, bcrypt_hash, display_name, role, status, updated_at, legacy_password, google_subject, google_email`.
 - Authentication verifies bcrypt hashes first and uses the legacy plaintext password column only as a compatibility fallback.
 - Authenticated quotation requests derive the owner from the signed cookie; list/get/update/delete operations only use rows whose owner column equals the session user's ID (`user.ID`, e.g. `usr_…`), not the username.
@@ -75,7 +78,7 @@ Backend: `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_FILE` or `GOOGLE_SERVICE_ACC
 
 Attendance tab overrides are `SHEET_TAB_EMPLOYEE_ATTENDANCE` and `SHEET_TAB_EMPLOYEE_ATTENDANCE_ACTIVITY`.
 
-Google sign-in: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URL`, `OAUTH_FRONTEND_URL`, optional `GOOGLE_ALLOWED_DOMAINS`.
+Google sign-in: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URL`, `OAUTH_FRONTEND_URL`, optional `GOOGLE_ALLOWED_DOMAINS`. Partner sign-in needs no settings; optional `PARTNERS_JSON` and `SHEET_TAB_PARTNER_LINKS`.
 
 Frontend: optional `REACT_APP_ENV` (`local`, `development`, `production`). Vercel requires `BLOB_READ_WRITE_TOKEN` for logo uploads; Vercel creates it when the Blob store is connected. `QUOTIFY_API_URL` optionally overrides the backend URL used by the upload authorization function.
 

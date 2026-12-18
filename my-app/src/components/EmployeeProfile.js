@@ -7,6 +7,7 @@ import { APP_ROUTES } from '../config/routes';
 import { createPayrollEntry, deletePayrollEntry, fetchEmployeePayroll, fetchPayslip, finalizePayroll, reopenPayroll, saveEmployeePayroll, updatePayrollEntry } from '../services/employees';
 import { downloadPayslip } from '../utils/payrollPdf';
 import { avatarInitials } from '../utils/formatters';
+import { confirmAction } from '../utils/confirmAction';
 
 const indiaDateParts = () => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).filter(({ type }) => type !== 'literal').map(({ type, value }) => [type, value]));
 const monthNow = () => { const value = indiaDateParts(); return `${value.year}-${value.month}`; };
@@ -32,7 +33,7 @@ function EmployeeProfile({ pathname, navigate }) {
   const download = async () => { const result = await fetchPayslip(employeeId, period); if (!result.response.ok) { setMessage(result.data?.error || 'Set the salary month before downloading its payslip.'); return; } await downloadPayslip(result.data); };
   const submitSalary = async (event) => { event.preventDefault(); const { response, data: payload } = await saveEmployeePayroll(employeeId, { period, baseSalary: Number(salary) }); if (!response.ok) { setMessage(payload?.error || 'Unable to save salary.'); return; } setMessage('Salary month saved.'); await refresh(); };
   const submitEntry = async (event) => { event.preventDefault(); const payload = { ...entry, period: entry.period || period, amount: Number(entry.amount), recoveryPeriod: entry.type === 'advance' ? entry.recoveryPeriod : '' }; const result = editingEntryId ? await updatePayrollEntry(employeeId, editingEntryId, payload) : await createPayrollEntry(employeeId, payload); if (!result.response.ok) { setMessage(result.data?.error || 'Unable to save entry.'); return; } setMessage(editingEntryId ? 'Payroll entry updated.' : 'Payroll entry saved.'); setEditingEntryId(''); setEntry((currentEntry) => ({ ...currentEntry, period: '', amount: '', label: '', note: '' })); await refresh(); };
-  const removeEntry = async (id) => { if (!window.confirm('Delete this payroll entry?')) return; const result = await deletePayrollEntry(employeeId, id); if (!result.response.ok) { setMessage(result.data?.error || 'Unable to delete entry.'); return; } setMessage('Payroll entry deleted.'); await refresh(); };
+  const removeEntry = async (id) => { if (!await confirmAction('Delete this payroll entry?')) return; const result = await deletePayrollEntry(employeeId, id); if (!result.response.ok) { setMessage(result.data?.error || 'Unable to delete entry.'); return; } setMessage('Payroll entry deleted.'); await refresh(); };
   const cancelEdit = () => { setEditingEntryId(''); setEntry((currentEntry) => ({ ...currentEntry, period: '', amount: '', label: '', note: '' })); };
   const employee = data?.employee;
   const finalized = current?.state === 'finalized';

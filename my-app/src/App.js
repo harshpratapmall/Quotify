@@ -8,6 +8,8 @@ import EmployeeProfile from './components/EmployeeProfile';
 import PublicShare from './components/PublicShare';
 import BusinessProfile from './components/BusinessProfile';
 import LoginScreen from './components/LoginScreen';
+import PartnerConnect from './components/PartnerConnect';
+import PartnerScreen from './components/PartnerScreen';
 import QuotationPreviewModal from './components/QuotationPreviewModal';
 import QuotationWorkspaceModal from './components/QuotationWorkspaceModal';
 import DocumentLibraryModal from './components/DocumentLibraryModal';
@@ -37,6 +39,9 @@ import {
 } from './utils/quotation';
 import { createDraftState, loadQuotationDraft, saveQuotationDraft } from './utils/storage';
 import { ANALYTICS_EVENTS, trackAction, trackRoute } from './utils/analytics';
+import { confirmAction } from './utils/confirmAction';
+import { clearConnectRequest, connectUrl, readConnectRequest } from './utils/partnerConnect';
+import { isEmbedded, isPartnerPage, onPartnerSessionLost, openPartnerSession } from './utils/partnerSession';
 import { DOCUMENT_TYPES, documentCopy } from './config/documents';
 import './App.css';
 
@@ -50,6 +55,8 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [authExpiresAt, setAuthExpiresAt] = useState(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [partnerState, setPartnerState] = useState(() => (isPartnerPage() ? { status: 'opening' } : null));
+  const [connectRequest, setConnectRequest] = useState(readConnectRequest);
   const [loginError, setLoginError] = useState(() => new URLSearchParams(window.location.search).get('oauth_error') || '');
   const [items, setItems] = useState(draftState.items);
   const [includeGst, setIncludeGst] = useState(draftState.includeGst);
@@ -203,7 +210,7 @@ function App() {
   const deleteSavedDocument = useCallback(async (type, id) => {
     const copy = documentCopy(type);
     trackAction(ANALYTICS_EVENTS.quotationDeleteRequested, { documentType: type });
-    if (!window.confirm(`Delete this saved ${copy.singular.toLowerCase()}?`)) {
+    if (!await confirmAction(`Delete this saved ${copy.singular.toLowerCase()}?`)) {
       return;
     }
 
@@ -229,8 +236,35 @@ function App() {
     }
   }, []);
 
+  const signInFromPartner = useCallback(async () => {
+    setPartnerState({ status: 'opening' });
+    const result = await openPartnerSession();
+    if (result.status === 'signed-in') {
+      setCurrentUser(result.user);
+      // Inside a partner page the session renews itself, so there is no logout timer.
+      setAuthExpiresAt(isEmbedded() ? null : result.expiresAt);
+      setPartnerState(null);
+      setAuthStatus('authenticated');
+      return;
+    }
+    if (result.status === 'not-connected' && !isEmbedded()) {
+      window.location.replace(connectUrl(result.request));
+      return;
+    }
+    setPartnerState(result);
+    setAuthStatus('unauthenticated');
+  }, []);
+
   useEffect(() => {
     if (isPublicShare) {
+      return undefined;
+    }
+    if (isPartnerPage()) {
+      onPartnerSessionLost((result) => {
+        setPartnerState(result);
+        setAuthStatus('unauthenticated');
+      });
+      signInFromPartner();
       return undefined;
     }
     fetchSession()
@@ -249,7 +283,7 @@ function App() {
         setAuthStatus('unauthenticated');
         setAuthExpiresAt(null);
       });
-  }, [isPublicShare]);
+  }, [isPublicShare, signInFromPartner]);
 
   useEffect(() => {
     if (authStatus !== 'authenticated' || !currentUser?.id) {
@@ -313,7 +347,7 @@ function App() {
   }, [navigate, pathname, quotationValidationError]);
 
   useEffect(() => {
-    if (authStatus === 'checking') {
+    if (authStatus === 'checking' || partnerState) {
       return;
     }
 
@@ -321,7 +355,7 @@ function App() {
       navigate(APP_ROUTES.login, true);
     }
 
-    if (authStatus === 'authenticated' && pathname === APP_ROUTES.login) {
+    if (authStatus === 'authenticated' && [APP_ROUTES.login, APP_ROUTES.partner, APP_ROUTES.connect].includes(pathname)) {
       navigate(authenticatedHome, true);
     }
 
@@ -334,7 +368,7 @@ function App() {
         navigate(APP_ROUTES.home, true);
       }
     }
-  }, [authStatus, authenticatedHome, currentUser, navigate, pathname]);
+  }, [authStatus, authenticatedHome, currentUser, navigate, partnerState, pathname]);
 
   useEffect(() => {
     if (!authExpiresAt || authStatus !== 'authenticated') {
@@ -422,7 +456,7 @@ function App() {
 
   const revokeShare = async () => {
     if (!activeQuotationId) return;
-    if (!window.confirm('Revoke this share link? Anyone who opens it afterwards will see "Link unavailable".')) return;
+    if (!await confirmAction('Revoke this share link? Anyone who opens it afterwards will see "Link unavailable".')) return;
     try {
       const { response, data } = await revokeDocumentShare(documentType, activeQuotationId);
       if (!response.ok) {
@@ -509,12 +543,24 @@ function App() {
     return <PublicShare token={pathname.slice('/share/'.length)} />;
   }
 
+  if (partnerState) {
+    return <PartnerScreen state={partnerState} retry={signInFromPartner} />;
+  }
+
   if (authStatus === 'checking') {
     return null;
   }
 
   if (authStatus !== 'authenticated') {
-    return <LoginScreen onLogin={login} onGoogleLogin={startGoogleLogin} isLoggingIn={isLoggingIn} error={loginError} />;
+    return <LoginScreen onLogin={login} onGoogleLogin={startGoogleLogin} isLoggingIn={isLoggingIn} error={loginError} notice={connectRequest ? `Sign in to connect ${connectRequest.partnerName} to your account.` : ''} />;
+  }
+
+  if (connectRequest) {
+    const finish = () => {
+      clearConnectRequest();
+      setConnectRequest(null);
+    };
+    return <PartnerConnect request={connectRequest} user={currentUser} onDone={finish} onSignInAgain={logout} />;
   }
 
   if (isAdminUser(currentUser)) {
@@ -538,7 +584,7 @@ function App() {
 
   return (
     <>
-      <AppShell profile={businessProfile} user={currentUser} pathname={pathname} navigate={navigate} logout={logout} startNewDocument={startNewDocument}>
+      <AppShell profile={businessProfile} user={currentUser} pathname={pathname} navigate={navigate} logout={logout} startNewDocument={startNewDocument} embedded={isEmbedded()}>
         {page}
       </AppShell>
       <Clients pathname={pathname} navigate={navigate} startNewDocument={startNewDocument} openDocument={openSavedDocument} />

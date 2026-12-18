@@ -42,6 +42,7 @@ Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos
 | EmployeeAttendance | `attendance_id` | `owner_id` | registry | one row per employee per date |
 | EmployeeAttendanceActivity | `activity_id` | `owner_id` | registry | append-only audit |
 | ShareLinks | `share_id` | `owner_id` | registry | token stored hashed; IST `DD-MM-YYYY HH:MM:SS` |
+| PartnerLinks | `link_id` | `user_id` | registry | one per partner account; tab is added on first use |
 | BusinessProfiles | `user_id` | (is the key) | registry | A:J legacy, K website, L upi_id |
 
 Exact column lists: `backend-go/internal/sheets/schema.go` (source of truth) and the root README.

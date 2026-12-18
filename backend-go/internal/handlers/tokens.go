@@ -36,3 +36,12 @@ func verifyPayload(token string) []byte {
 	}
 	return payload
 }
+
+// decodeSegment decodes one part of a token, or returns nil when it is malformed.
+func decodeSegment(value string) []byte {
+	payload, err := base64.RawURLEncoding.DecodeString(value)
+	if err != nil {
+		return nil
+	}
+	return payload
+}

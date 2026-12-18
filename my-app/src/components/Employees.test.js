@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import Employees from './Employees';
 import { deleteEmployee, fetchAttendanceRegister, fetchPayrollOverview, fetchPayrollRegister, listEmployees } from '../services/employees';
 import { APP_ROUTES } from '../config/routes';
@@ -43,7 +43,7 @@ test('deletes an employee from the directory', async () => {
   render(<Employees navigate={jest.fn()} pathname={APP_ROUTES.employees} />);
 
   (await screen.findByRole('button', { name: 'Delete Sunil' })).click();
-  expect(deleteEmployee).toHaveBeenCalledWith('EM-2');
+  await waitFor(() => expect(deleteEmployee).toHaveBeenCalledWith('EM-2'));
 });
 
 test('hides inactive employees by default and shows them on toggle', async () => {

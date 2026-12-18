@@ -21,6 +21,10 @@ The frontend sends production API requests through Vercel's same-origin `/api` r
 | GET | `/api/v1/auth/google/callback` | Complete Google sign-in |
 | POST | `/api/v1/auth/logout` | Clear session |
 | GET | `/api/v1/auth/me` | Read current session |
+| POST | `/api/v1/auth/partner/session` | Exchange a partner website's one-time pass for a session |
+| POST | `/api/v1/auth/partner/connect` | Connect a partner account to the signed-in user (direct login only) |
+| GET | `/api/v1/auth/partner/links` | List the user's connected websites |
+| DELETE | `/api/v1/auth/partner/links/:id` | Disconnect a website |
 | GET | `/api/v1/auth/logo-upload-token` | Issue a short-lived authorization ticket for a logo upload |
 | GET | `/api/v1/clients` | List the current user's clients |
 | POST | `/api/v1/clients` | Create a client |
@@ -125,6 +129,8 @@ The `Employee` tab uses: `employee_id, owner_id, name, phone, email, address, de
 Payroll uses `EmployeePayroll` with `payroll_id, owner_id, employee_id, period, base_salary, created_at, updated_at`, and `EmployeePayrollEntries` with `entry_id, owner_id, employee_id, period, type, amount, entry_date, label, note, recovery_period, created_at, updated_at`. Create `EmployeePayrollStates` with `state_id, owner_id, employee_id, period, state, locked_at, locked_by, updated_at` and `EmployeePayrollActivity` with `activity_id, owner_id, employee_id, period, action, actor_id, occurred_at, detail, entity_type, entity_id`. A salary month is a `YYYY-MM` calendar month. The app derives due, paid, balance, and payment status from salary and entries; finalized months are read-only until reopened. Employees with payroll history must be made inactive rather than deleted.
 Attendance uses `EmployeeAttendance` with `attendance_id, owner_id, employee_id, attendance_date, status, created_at, updated_at` and append-only `EmployeeAttendanceActivity` with `activity_id, owner_id, attendance_id, employee_id, attendance_date, action, previous_status, new_status, actor_id, occurred_at`. Managers may record only `present`, `absent`, `half_day`, `paid_leave`, or `unpaid_leave` for the most recent 10 Asia/Kolkata calendar days, including today. Attendance is owner-scoped, independent from payroll, and does not affect salary, payslips, PDFs, or public shares.
 The `ShareLinks` tab uses: `share_id, owner_id, document_type, document_id, token_hash, created_at, expires_at, revoked_at, first_viewed_at, last_viewed_at, view_count`. All five `ShareLinks` date columns are stored as Asia/Kolkata timestamps formatted `DD-MM-YYYY HH:MM:SS`. New share links expire 10 minutes after creation; legacy rows without `expires_at` are treated as expiring 10 minutes after `created_at`, and expired or revoked links return `410 Gone`.
+
+The `PartnerLinks` tab uses: `link_id, partner, partner_user_id, partner_label, user_id, created_at`. The API adds this tab with its headers the first time someone connects a partner website, so nothing has to be created by hand.
 Keep the existing `template_id` column positions for compatibility. This checkout does not implement template routes, repositories, or UI, and does not require a `Templates` tab.
 
 Existing A:Q quotation and bill rows remain readable. Public quotation and bill links are view-only, share tokens are stored as hashes, and WhatsApp sharing opens a prefilled browser draft without automated sending. Bill and quotation share pages also receive `status`, `dueDate`, `invoiceNumber`, `paymentStatus` and the raw `payments` record so their Received/Pending summary matches the app and cancelled documents hide payments.
@@ -154,6 +160,19 @@ Both PDF footers align icons and contact text blocks around a common vertical ce
 Business logos are uploaded directly from the browser to Vercel Blob. The browser first obtains a five-minute authorization ticket from the authenticated API, and the Vercel function at `/api/blob/upload` verifies that ticket with the API before issuing an upload token. This works across the separate API and Vercel domains. JPEG, PNG, and WebP files up to 500 KB are permitted, and the profile save stores the returned public URL in `BusinessProfiles`. The app displays every uploaded logo inside the same fixed-size topbar frame.
 
 Connect a public Vercel Blob store to the `my-app/` Vercel project. Vercel creates `BLOB_READ_WRITE_TOKEN` automatically. Set `QUOTIFY_API_URL=https://quotify-i62o.onrender.com` so the upload authorization function verifies tickets against the deployed API.
+
+## Partner Sign-in
+
+An approved website can show Business Desk inside its own page, or open it in a new tab, without a second login. Print Studio (`https://printing-platform.vercel.app`) is the only one today. The two products keep separate data and secrets.
+
+1. Business Desk posts `business-desk:ready` to the partner's page, which answers with a signed pass (an Ed25519 JWT).
+2. `POST /api/v1/auth/partner/session` checks the signature against the partner's public keys, and that the pass is for Business Desk, fresh and unused.
+3. If that partner account is connected to an active, non-administrator user, a session starts. Inside a partner page it is a 15-minute token kept in memory and renewed the same way, because browsers do not send the session cookie there. In its own tab it is the normal one-hour cookie.
+4. Otherwise the user connects once: they sign in to Business Desk itself in a new tab and confirm. Accounts are never matched by email.
+
+Users disconnect a website on the Business profile page. An open page there can keep working for up to 15 minutes.
+
+To add a partner, change `backend-go/internal/config/partners.go`, `my-app/src/config/partners.js` and the `frame-ancestors` rule in `my-app/vercel.json`. No other website can embed Business Desk. Used passes are remembered in memory, so keep the API at one instance.
 
 ## Local Setup
 
