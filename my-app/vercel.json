@@ -19,7 +19,7 @@
     },
     {
       "source": "/api/:path*",
-      "destination": "https://quotify-i62o.onrender.com/api/:path*"
+      "destination": "https://blackbox-api-nvcc.onrender.com/quotify/api/:path*"
     }
   ]
 }

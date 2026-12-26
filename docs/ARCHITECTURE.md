@@ -6,7 +6,7 @@
 Browser (business-desk-net.vercel.app)
   │  same-origin /api/*  (vercel.json rewrite)          /api/blob/upload (Vercel function)
   ▼                                                       │ verifies ticket with backend
-Render: quotify-i62o.onrender.com  (Go/Gin, free plan)  ◄─┘
+Render: blackbox-api-nvcc.onrender.com/quotify (Go/Gin) ◄─┘
   │  Sheets REST v4, service-account JWT (no SDK)
   ▼
 Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos only)
@@ -14,7 +14,7 @@ Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos
 
 - Same-origin `/api` keeps the `quotify_session` cookie first-party (`SameSite=Lax`, HttpOnly, 1 hour). This is what makes iPadOS Safari work. Don't switch the frontend back to calling Render directly.
 - Google OAuth callback URL is the **Vercel** origin (`/api/v1/auth/google/callback`), proxied to Render.
-- The Render free plan sleeps. The `.github/workflows/ping*.yaml` crons hit `/api/v1/ping` every 5 minutes during IST business hours. They ping the live service, `quotify-i62o.onrender.com`.
+- The Render free plan sleeps. The API runs in the shared `blackbox-api` server, which keeps itself awake from 8 am to 11 pm IST.
 - PostHog (backend only, optional) sends sanitized route telemetry. Vercel Analytics (frontend) records custom events from `utils/analytics.js`.
 
 ## Request lifecycle (authenticated write)
