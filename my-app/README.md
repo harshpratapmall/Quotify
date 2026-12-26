@@ -9,7 +9,7 @@ npm install
 npm start
 ```
 
-Run these commands from `my-app/`. The app runs on `http://localhost:3000` and expects the local API on `http://localhost:8000`.
+Run these commands from `my-app/`. The app runs on `http://localhost:3000` and expects the local API on `http://localhost:8080/quotify`.
 
 ## Environment
 

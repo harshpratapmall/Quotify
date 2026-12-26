@@ -13,20 +13,20 @@ Work in this order. Skip a layer only if the feature doesn't touch it, and say w
 - If the feature needs a new column or tab, do the `sheets-schema-change` skill first.
 - Decide where the logic lives. Money and document totals are computed in the browser and validated on the server. Business rules that must not be bypassed (ownership, status transitions, locks, date windows) belong in Go handlers.
 
-## 1. Repository — `backend-go/internal/sheets/<area>.go`
+## 1. Repository — `blackbox-api/apps/quotify/internal/sheets/<area>.go`
 
 - New tab: use the schema registry (`Table` in `schema.go` + `readTable`/`appendTable`/`updateTableRow`/`deleteTableRow`, `cells().get`, `buildRow`).
 - Every list/get function takes `owner` and filters by it. Return a zero-value struct with a nil error when nothing is found.
 - Keep the `Row int` field (`json:"-"`) for updates and deletes.
 
-## 2. Handler — `backend-go/internal/handlers/<area>.go`
+## 2. Handler — `blackbox-api/apps/quotify/internal/handlers/<area>.go`
 
-Follow the pattern in `backend-go/CLAUDE.md`:
+Follow the pattern in `blackbox-api/apps/quotify/CLAUDE.md`:
 `quotationOwner(c)` → 401; bind JSON → `badRequest` with an end-user sentence; repo error → `unavailable` (503); missing → `notFound`; rule conflicts (locks, history) → `conflict` (409).
 - On update: load existing first, copy server-owned fields across, and use `*string` + a "provided" flag for fields that can be cleared.
 - Put validation and calculation in pure functions so they can be unit-tested.
 
-## 3. Route — `backend-go/internal/routes/routes.go`
+## 3. Route — `blackbox-api/apps/quotify/internal/routes/routes.go`
 
 - Add the route under `v1`. Admin-only routes go in the `admin` group (`RequireAdmin`).
 - Gin wildcards: static segments like `/employees/payroll` must not conflict with `/employees/:id`. Gin 1.10 allows this, but check with a quick `go test ./...` or `go run`.
@@ -34,7 +34,7 @@ Follow the pattern in `backend-go/CLAUDE.md`:
 
 ## 4. Backend tests
 
-Add `*_test.go` beside the code: table tests for pure helpers, and `[]string` row fixtures for mapping, including a **short legacy row**. Run `go test ./...` from `backend-go/`.
+Add `*_test.go` beside the code: table tests for pure helpers, and `[]string` row fixtures for mapping, including a **short legacy row**. Run `go test ./apps/quotify/...` from `../blackbox-api`.
 
 ## 5. Frontend service — `my-app/src/services/<area>.js`
 

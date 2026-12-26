@@ -27,7 +27,7 @@ React 19 on Create React App (`react-scripts` 5), plain JavaScript, no TypeScrip
 
 - Every call goes through `services/apiClient.js`: `request`, `requestJson` → `{ response, data }`, `apiRequest(method, path, body)`, `apiList(path)` (returns `[]` on failure). It always sends `credentials: 'include'`, which must be preserved.
 - Add one service module per backend resource in `services/` that exports small path-building functions. Components check `response.ok` and surface `data?.error || 'Fallback sentence.'`.
-- `config/api.js`: localhost → `http://localhost:8000`; hosted → same-origin `''`, proxied by `vercel.json` to Render.
+- `config/api.js`: localhost → `http://localhost:8080/quotify`; hosted → same-origin `''`, proxied by `vercel.json` to Render.
 
 ## UI conventions
 

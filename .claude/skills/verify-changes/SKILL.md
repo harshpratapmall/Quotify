@@ -12,11 +12,11 @@ git status --short
 git diff --stat
 ```
 
-- Changes under `backend-go/` → backend checks.
+- Changes under `blackbox-api/apps/quotify/` → backend checks.
 - Changes under `my-app/` → frontend checks.
 - Docs only → no build needed; check docs against code instead (`sync-docs`).
 
-## 2. Backend (from `backend-go/`)
+## 2. Backend (from `../blackbox-api`)
 
 ```bash
 gofmt -w <only the .go files you changed>   # never run gofmt across the whole repo
@@ -42,7 +42,7 @@ Common build failures:
 
 ## 4. Optional: run it
 
-To check the UI by hand, start `go run ./cmd/server` (needs `backend-go/.env` with a real sheet) and `npm start`. Without credentials, only the login screen and public share error states can be exercised. Logo upload needs Vercel and can't be tested locally.
+To check the UI by hand, start `go run ./cmd/server` in `../blackbox-api` (needs its `.env` with a real sheet) and `npm start`. Without credentials, only the login screen and public share error states can be exercised. Logo upload needs Vercel and can't be tested locally.
 
 PDF layout changes need a real download opened and inspected. Say so if you couldn't do it.
 

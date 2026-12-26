@@ -1,5 +1,5 @@
 const API_BASE_URLS = {
-  local: 'http://localhost:8000',
+  local: 'http://localhost:8080/quotify',
   // Hosted requests stay on the Vercel origin. Its /api rewrite forwards
   // them to Render, which keeps the signed session cookie first-party on
   // iPadOS as well as desktop browsers.

@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-The import above is the canonical contract list (routing, sheet columns, statuses, guardrails). This file adds how to work in the repo. Service-specific conventions live in `backend-go/CLAUDE.md` and `my-app/CLAUDE.md`, which load when you work in those folders. Architecture and known drift are in `docs/`.
+The import above is the canonical contract list (routing, sheet columns, statuses, guardrails). This file adds how to work in the repo. Service-specific conventions live in `blackbox-api/apps/quotify/CLAUDE.md` and `my-app/CLAUDE.md`, which load when you work in those folders. Architecture and known drift are in `docs/`.
 
 ## Mental model (read first)
 
@@ -15,19 +15,19 @@ The import above is the canonical contract list (routing, sheet columns, statuse
 ## Commands (Windows / Git Bash)
 
 ```bash
-# backend (from backend-go/)
+# backend (from ../blackbox-api, a separate repository)
 go test ./...
 go vet ./...
-go run ./cmd/server            # needs backend-go/.env; serves :8000
+go run ./cmd/server            # needs .env with APPS=quotify; serves :8080/quotify
 
 # frontend (from my-app/) — node_modules is not committed; run npm install first
 npm install
 npm test -- --watchAll=false --runInBand
 npm run build                  # in CI (e.g. Vercel), CRA fails on ESLint warnings: keep it warning-free
-npm start                      # :3000, calls http://localhost:8000
+npm start                      # :3000, calls http://localhost:8080/quotify
 ```
 
-Local login needs a real spreadsheet plus service account in `backend-go/.env`. Without them, `/api/v1/auth/health` returns `degraded` and login returns 503. Logo upload cannot be tested under `npm start` because it needs the Vercel function.
+Local login needs a real spreadsheet plus service account in `blackbox-api/.env`. Without them, `/api/v1/auth/health` returns `degraded` and login returns 503. Logo upload cannot be tested under `npm start` because it needs the Vercel function.
 
 ## Working agreements
 

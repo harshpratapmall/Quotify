@@ -5,8 +5,7 @@ Business Desk is a workspace for Door2Door Interiors that keeps business profile
 ## Structure
 
 - `my-app/`: React 19 frontend; deploy from this directory to Vercel.
-- `backend-go/`: Go 1.22/Gin API; deploy from this directory to Render.
-- `render.yaml`: Render service definition.
+- API: Go/Gin, in the separate [blackbox-api](https://github.com/harshpratapmall/blackbox-api) repository under `apps/quotify/`, deployed on Render.
 
 The frontend sends production API requests through Vercel's same-origin `/api` rewrite to `https://blackbox-api-nvcc.onrender.com/quotify`. Vercel hosts the frontend and the Blob upload authorization function.
 
@@ -89,7 +88,7 @@ Use one spreadsheet shared with the service account. User records are read from 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | id | username | bcrypt_hash | display_name | role | status | updated_at | legacy_password | google_subject | google_email |
 
-Google Sheets tab names and column order are now defined in a schema registry at `backend-go/internal/sheets/schema.go`. Per-tab names can be overridden via environment variables (\(SHEET_TAB_USERS\), \(SHEET_TAB_QUOTATIONS\), \(SHEET_TAB_BILLS\), \(SHEET_TAB_CLIENTS\), \(SHEET_TAB_EMPLOYEES\), \(SHEET_TAB_SHARELINKS\), \(SHEET_TAB_BUSINESS_PROFILES\)) so sheet renames never require a code change. Range strings are derived from the column count, making the system configurable for future DB migration.
+Google Sheets tab names and column order are now defined in a schema registry at `blackbox-api/apps/quotify/internal/sheets/schema.go`. Per-tab names can be overridden via environment variables (\(SHEET_TAB_USERS\), \(SHEET_TAB_QUOTATIONS\), \(SHEET_TAB_BILLS\), \(SHEET_TAB_CLIENTS\), \(SHEET_TAB_EMPLOYEES\), \(SHEET_TAB_SHARELINKS\), \(SHEET_TAB_BUSINESS_PROFILES\)) so sheet renames never require a code change. Range strings are derived from the column count, making the system configurable for future DB migration.
 
 Passwords are verified with the bcrypt hash in column C. Column H is a legacy plaintext compatibility fallback and must not be exposed by the API; remove it after all existing accounts have been migrated.
 
@@ -172,29 +171,30 @@ An approved website can show Business Desk inside its own page, or open it in a 
 
 Users disconnect a website on the Business profile page. An open page there can keep working for up to 15 minutes.
 
-To add a partner, change `backend-go/internal/config/partners.go`, `my-app/src/config/partners.js` and the `frame-ancestors` rule in `my-app/vercel.json`. No other website can embed Business Desk. Used passes are remembered in memory, so keep the API at one instance.
+To add a partner, change `blackbox-api/apps/quotify/internal/config/partners.go`, `my-app/src/config/partners.js` and the `frame-ancestors` rule in `my-app/vercel.json`. No other website can embed Business Desk. Used passes are remembered in memory, so keep the API at one instance.
 
 ## Local Setup
 
 Prerequisites: Node.js/npm, Go 1.22+, a Google Cloud service account with Sheets API access, and a shared spreadsheet.
 
-Create `backend-go/.env` from `backend-go/.env.example`:
+Clone `blackbox-api` beside this repository and create its `.env` from `.env.example`. Every setting there starts with `QUOTIFY_`:
 
 ```env
-GOOGLE_SHEET_ID=your-google-spreadsheet-id
-GOOGLE_SERVICE_ACCOUNT_FILE=./service-account.json
-AUTH_SESSION_SECRET=replace-with-a-long-random-secret
-COOKIE_SECURE=false
-CORS_ALLOWED_ORIGINS=http://localhost:3000
-AUTH_DEBUG=false
-GOOGLE_OAUTH_CLIENT_ID=your-google-oauth-client-id
-GOOGLE_OAUTH_CLIENT_SECRET=your-google-oauth-client-secret
-GOOGLE_OAUTH_REDIRECT_URL=http://localhost:8000/api/v1/auth/google/callback
-OAUTH_FRONTEND_URL=http://localhost:3000/
-GOOGLE_ALLOWED_DOMAINS=
-POSTHOG_API_KEY=
+APPS=quotify
+QUOTIFY_GOOGLE_SHEET_ID=your-google-spreadsheet-id
+QUOTIFY_GOOGLE_SERVICE_ACCOUNT_FILE=./service-account.json
+QUOTIFY_AUTH_SESSION_SECRET=replace-with-a-long-random-secret
+QUOTIFY_COOKIE_SECURE=false
+QUOTIFY_CORS_ALLOWED_ORIGINS=http://localhost:3000
+QUOTIFY_AUTH_DEBUG=false
+QUOTIFY_GOOGLE_OAUTH_CLIENT_ID=your-google-oauth-client-id
+QUOTIFY_GOOGLE_OAUTH_CLIENT_SECRET=your-google-oauth-client-secret
+QUOTIFY_GOOGLE_OAUTH_REDIRECT_URL=http://localhost:8080/quotify/api/v1/auth/google/callback
+QUOTIFY_OAUTH_FRONTEND_URL=http://localhost:3000/
+QUOTIFY_GOOGLE_ALLOWED_DOMAINS=
+QUOTIFY_POSTHOG_API_KEY=
 # Optional self-hosted endpoint; defaults to https://us.i.posthog.com.
-POSTHOG_HOST=
+QUOTIFY_POSTHOG_HOST=
 ```
 
 `GOOGLE_SHEET_ID` is the ID between `/d/` and `/edit` in the spreadsheet URL. Use `GOOGLE_SERVICE_ACCOUNT_JSON` instead of the file path in hosted environments. Keep credentials out of source control.
@@ -202,19 +202,19 @@ POSTHOG_HOST=
 Run each command from the repository root in a separate terminal:
 
 ```bash
-cd backend-go && go run ./cmd/server
+cd ../blackbox-api && go run ./cmd/server
 cd my-app && npm install && npm start
 ```
 
-The API runs on `http://localhost:8000`; the frontend runs on `http://localhost:3000`.
+The API runs on `http://localhost:8080/quotify`; the frontend runs on `http://localhost:3000`.
 
 Password sign-in does not require Google OAuth configuration; the Google sign-in button requires the OAuth settings and registered callback. See [frontend setup](my-app/README.md) for environment selection. Logo uploads additionally require the Vercel authorization function and Blob configuration; the React development server alone does not run that function.
 
 ## Deployment
 
-Deploy `my-app/` to Vercel and connect the public Vercel Blob store so `BLOB_READ_WRITE_TOKEN` is available. Browser API calls stay on Vercel's `/api` origin and are proxied to `https://blackbox-api-nvcc.onrender.com/quotify`; the Vercel `/api/blob/upload` function remains responsible only for authorizing Blob uploads. Deploy `backend-go/` using `render.yaml`; hosted configuration needs `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `AUTH_SESSION_SECRET`, `COOKIE_SECURE=true`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URL=https://business-desk-net.vercel.app/api/v1/auth/google/callback`, `OAUTH_FRONTEND_URL=https://business-desk-net.vercel.app/`, and `CORS_ALLOWED_ORIGINS=https://business-desk-net.vercel.app`.
+Deploy `my-app/` to Vercel and connect the public Vercel Blob store so `BLOB_READ_WRITE_TOKEN` is available. Browser API calls stay on Vercel's `/api` origin and are proxied to `https://blackbox-api-nvcc.onrender.com/quotify`; the Vercel `/api/blob/upload` function remains responsible only for authorizing Blob uploads. The API deploys from the `blackbox-api` repository; its hosted configuration needs, each starting with `QUOTIFY_`, `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `AUTH_SESSION_SECRET`, `COOKIE_SECURE=true`, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URL=https://business-desk-net.vercel.app/api/v1/auth/google/callback`, `OAUTH_FRONTEND_URL=https://business-desk-net.vercel.app/`, and `CORS_ALLOWED_ORIGINS=https://business-desk-net.vercel.app`.
 
-Register both `http://localhost:8000/api/v1/auth/google/callback` and `https://business-desk-net.vercel.app/api/v1/auth/google/callback` as authorized redirect URIs in the Google Cloud OAuth client.
+Register both `http://localhost:8080/quotify/api/v1/auth/google/callback` and `https://business-desk-net.vercel.app/api/v1/auth/google/callback` as authorized redirect URIs in the Google Cloud OAuth client.
 
 ## Behavior Notes
 
@@ -244,6 +244,6 @@ Register both `http://localhost:8000/api/v1/auth/google/callback` and `https://b
 
 ## Checks
 
-From `my-app/`, run `npm test -- --watchAll=false --runInBand` and `npm run build`. From `backend-go/`, run `go test ./...`. Use `npm test` for interactive watch mode.
+From `my-app/`, run `npm test -- --watchAll=false --runInBand` and `npm run build`. From `blackbox-api`, run `go test ./...`. Use `npm test` for interactive watch mode.
 
-See [AGENTS.md](AGENTS.md) for operational notes, [backend setup](backend-go/README.md), and [frontend setup](my-app/README.md). When features, routes, schemas, or setup change, update this README and the affected service README in the same change. Verify claims against code and keep unfinished capabilities in Current Limitations.
+See [AGENTS.md](AGENTS.md) for operational notes, [API setup](https://github.com/harshpratapmall/blackbox-api), and [frontend setup](my-app/README.md). When features, routes, schemas, or setup change, update this README and the affected service README in the same change. Verify claims against code and keep unfinished capabilities in Current Limitations.

@@ -45,7 +45,7 @@ Google Sheets spreadsheet (one tab per table)        Vercel Blob (business logos
 | PartnerLinks | `link_id` | `user_id` | registry | one per partner account; tab is added on first use |
 | BusinessProfiles | `user_id` | (is the key) | registry | A:J legacy, K website, L upi_id |
 
-Exact column lists: `backend-go/internal/sheets/schema.go` (source of truth) and the root README.
+Exact column lists: `blackbox-api/apps/quotify/internal/sheets/schema.go` (source of truth) and the root README.
 
 `items_json` (Quotations/Bills column N) holds the full editor payload `{ quotation, items, includeGst, gstRate }`. When a document is reopened, server columns (status, client ID, due date, payments) override any stale copies inside `items_json` (`parseSavedQuotationPayload`).
 

@@ -18,7 +18,7 @@ The spreadsheet is production data edited by real businesses. Breaking compatibi
 ## Add a column
 
 ### Registry tables (Users, Employee*, ShareLinks, BusinessProfiles)
-- Append the column name to the slice in `backend-go/internal/sheets/schema.go`. Ranges widen automatically.
+- Append the column name to the slice in `blackbox-api/apps/quotify/internal/sheets/schema.go`. Ranges widen automatically.
 - Read with `cells.get("new_col")`, which already returns `""` for short rows. Write it in the `buildRow` switch.
 
 ### Positional tables (Quotations A:Z, Bills A:X, Clients A:J) — careful
@@ -36,7 +36,7 @@ The spreadsheet is production data edited by real businesses. Breaking compatibi
 ## Add a tab
 
 - Declare `xTable = Table{Name: tableName("TabName", config.SheetTabX()), Columns: xColumns}` in `schema.go`.
-- Add `SheetTabX()` to `internal/config/config.go` (env `SHEET_TAB_X`).
+- Add `SheetTabX()` to `internal/config/config.go` (env `QUOTIFY_SHEET_TAB_X`).
 - Include an owner column (`owner_id`) unless the table is global, and filter on it in every read.
 - Audit or activity tabs are append-only. Never update or delete their rows.
 
@@ -48,4 +48,4 @@ The spreadsheet is production data edited by real businesses. Breaking compatibi
 
 ## Docs to update
 
-Root README "Google Sheets" section, AGENTS.md "Current Contracts" + Configuration, `backend-go/README.md` persistence list, `docs/ARCHITECTURE.md` data-model table.
+Root README "Google Sheets" section, AGENTS.md "Current Contracts" + Configuration, `docs/ARCHITECTURE.md` data-model table.

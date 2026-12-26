@@ -14,3 +14,5 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Old local server files. The server lives in the blackbox-api repository.
+/backend-go/
