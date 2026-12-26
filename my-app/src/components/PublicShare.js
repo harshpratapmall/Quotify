@@ -57,7 +57,7 @@ function PublicShare({ token }) {
   }
   const items = (payload?.items || []).filter((item) => item.description || item.rate);
   const theme = shareTheme(share.documentType);
-  const businessName = share.business?.businessName || share.username || 'Quotation';
+  const businessName = share.business?.businessName || (theme === 'bill' ? 'Bill' : 'Quotation');
   const showPayments = share.status !== 'cancelled' && share.paymentStatus === 'partially_paid';
   const payments = showPayments ? getPaymentSummary(parsePayments(share.payments), share.total) : null;
   const balance = upiUrl ? getPaymentSummary(parsePayments(share.payments), share.total).pending : 0;

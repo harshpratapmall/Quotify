@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Employees from './Employees';
-import { deleteEmployee, fetchAttendanceRegister, fetchPayrollOverview, fetchPayrollRegister, listEmployees } from '../services/employees';
+import { createEmployee, deleteEmployee, fetchAttendanceRegister, fetchPayrollOverview, fetchPayrollRegister, listEmployees } from '../services/employees';
 import { APP_ROUTES } from '../config/routes';
 
 jest.mock('../services/employees', () => ({
@@ -87,5 +87,33 @@ test('opens the attendance register from its workspace tab', async () => {
 
   screen.getByRole('tab', { name: 'Attendance' }).click();
   expect(await screen.findByRole('heading', { name: /monthly register/i })).toBeTruthy();
-  expect(screen.getAllByLabelText(/ravi attendance/i)).toHaveLength(3);
+  fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-09' } });
+  expect(await screen.findAllByLabelText(/ravi attendance/i)).toHaveLength(3);
+});
+
+test('adding an employee refreshes the attendance and payroll lists', async () => {
+  listEmployees.mockResolvedValue({ response: { ok: true }, data: [] });
+  createEmployee.mockResolvedValue({ response: { ok: true }, data: activeEmployee });
+  render(<Employees navigate={jest.fn()} pathname={APP_ROUTES.employees} />);
+  await waitFor(() => expect(fetchAttendanceRegister).toHaveBeenCalled());
+  fetchAttendanceRegister.mockClear();
+  fetchPayrollRegister.mockClear();
+
+  fireEvent.click(screen.getAllByRole('button', { name: /add employee/i })[0]);
+  const form = (await screen.findByLabelText(/^name required/i)).closest('form');
+  fireEvent.change(screen.getByLabelText(/^name required/i), { target: { value: 'Ravi' } });
+  fireEvent.submit(form);
+
+  await waitFor(() => expect(fetchAttendanceRegister).toHaveBeenCalledTimes(1));
+  expect(fetchPayrollRegister).toHaveBeenCalledTimes(1);
+});
+
+test('returning to the page reloads payroll changed in a profile', async () => {
+  listEmployees.mockResolvedValue({ response: { ok: true }, data: [activeEmployee] });
+  fetchPayrollRegister.mockClear();
+  const { rerender } = render(<Employees navigate={jest.fn()} pathname="/employees/EM-1" />);
+  expect(fetchPayrollRegister).not.toHaveBeenCalled();
+  rerender(<Employees navigate={jest.fn()} pathname={APP_ROUTES.employees} />);
+  await waitFor(() => expect(fetchPayrollRegister).toHaveBeenCalledTimes(1));
+  expect(await screen.findByText('Ravi')).toBeTruthy();
 });

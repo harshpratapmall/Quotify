@@ -2203,6 +2203,10 @@ span.status-badge, .status-badge {
 .panel-count, .client-count { flex: none; padding: 0.2rem 0.6rem; border-radius: 999px; color: var(--muted); background: var(--surface-3); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
 .save-status { margin: 0; color: var(--muted); font-size: 0.875rem; }
 .save-status:empty { display: none; }
+.save-status.is-error, .payment-error { color: var(--danger); font-weight: 600; }
+.quotation-form .footer-actions .save-status { flex: 1 0 100%; }
+.payment-error { flex: 1 0 100%; margin: 0; font-size: 0.8rem; }
+.empty-state .primary-action { margin-top: 1rem; }
 
 .avatar {
   display: inline-grid;

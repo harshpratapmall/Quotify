@@ -29,6 +29,14 @@ function EmployeeProfile({ pathname, navigate }) {
   const current = useMemo(() => data?.payroll?.find((item) => item.period === period), [data, period]);
   useEffect(() => setSalary(current ? String(current.baseSalary ?? '') : ''), [current]);
   if (!employeeId) return null;
+  if (!data) {
+    return <div className="page employee-profile-page">
+      <header className="page-header">
+        <div><p className="eyebrow">Employee payroll</p><h1>{message ? 'Employee not available' : 'Loading employee…'}</h1><p className="page-subtitle">{message}</p></div>
+        <div className="page-header-actions"><WorkspaceControls actions={[{ type: 'back', label: 'Back to employees', onClick: () => navigate(APP_ROUTES.employees) }]} /></div>
+      </header>
+    </div>;
+  }
   const changeFinalization = async (finalize) => { setIsSaving(true); const result = finalize ? await finalizePayroll(employeeId, period) : await reopenPayroll(employeeId, period); setIsSaving(false); if (!result.response.ok) { setMessage(result.data?.error || 'Unable to update payroll state.'); return; } setMessage(finalize ? 'Payroll month finalized.' : 'Payroll month reopened.'); await refresh(); };
   const download = async () => { const result = await fetchPayslip(employeeId, period); if (!result.response.ok) { setMessage(result.data?.error || 'Set the salary month before downloading its payslip.'); return; } await downloadPayslip(result.data); };
   const submitSalary = async (event) => { event.preventDefault(); const { response, data: payload } = await saveEmployeePayroll(employeeId, { period, baseSalary: Number(salary) }); if (!response.ok) { setMessage(payload?.error || 'Unable to save salary.'); return; } setMessage('Salary month saved.'); await refresh(); };

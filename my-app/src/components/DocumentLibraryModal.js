@@ -13,9 +13,10 @@ import { currency } from '../utils/formatters';
 import { parsePayments, getPaymentSummary } from '../utils/payments';
 
 function DocumentLibraryModal({ pathname, documents, openDocument, deleteDocument, startNewDocument, goBack, saveStatus, changeStatus, statusBusy }) {
-  const [query, setQuery] = useState('');
+  const [queries, setQueries] = useState({});
   const [openEntry, setOpenEntry] = useState(null);
   const type = pathname === APP_ROUTES.bills ? DOCUMENT_TYPES.bill : DOCUMENT_TYPES.quotation;
+  const query = queries[type] || '';
   if (pathname !== APP_ROUTES.quotations && pathname !== APP_ROUTES.bills) return null;
   const copy = documentCopy(type);
   const entries = (documents[type] || []).filter((entry) => {
@@ -30,7 +31,7 @@ function DocumentLibraryModal({ pathname, documents, openDocument, deleteDocumen
         { type: 'close', label: `Close ${copy.plural.toLowerCase()} library`, onClick: goBack },
       ]} />} />
       <div className="library-toolbar">
-        <label className="library-search"><span className="library-search-icon" aria-hidden="true" /><input type="search" aria-label={`Search ${copy.plural.toLowerCase()} by username, client, or project`} placeholder="Search by username, client, or project" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <label className="library-search"><span className="library-search-icon" aria-hidden="true" /><input type="search" aria-label={`Search ${copy.plural.toLowerCase()} by username, client, or project`} placeholder="Search by username, client, or project" value={query} onChange={(event) => setQueries((current) => ({ ...current, [type]: event.target.value }))} /></label>
         <p>{entries.length ? `${entries.length} saved ${copy.plural.toLowerCase()}` : 'No saved documents match your search.'}</p>
       </div>
       {entries.length === 0 ? <div className="library-empty"><ActionIcon type={type} /><h3>{query ? 'No matches found' : `No ${copy.plural.toLowerCase()} yet`}</h3><p>{query ? 'Try a different username, client, or project.' : `Create your first ${copy.singular.toLowerCase()} to keep it ready for later.`}</p></div> : <div className="saved-quotation-list document-library-list">

@@ -34,6 +34,7 @@ import {
   buildQuotationPayload,
   calculateQuotationTotals,
   getQuotationValidationError,
+  isValidationMessage,
   parseSavedQuotationPayload,
   applyClientToQuotation,
 } from './utils/quotation';
@@ -44,6 +45,16 @@ import { clearConnectRequest, connectUrl, readConnectRequest } from './utils/par
 import { isEmbedded, isPartnerPage, onPartnerSessionLost, openPartnerSession } from './utils/partnerSession';
 import { DOCUMENT_TYPES, documentCopy } from './config/documents';
 import './App.css';
+
+const NotFound = ({ navigate }) => (
+  <div className="page">
+    <section className="panel empty-state">
+      <h1>Page not found</h1>
+      <p>This address does not match any page. It may have been typed wrongly.</p>
+      <button type="button" className="primary-action" onClick={() => navigate(APP_ROUTES.home)}>Go to Home</button>
+    </section>
+  </div>
+);
 
 const isAdminUser = (user) => user?.role?.toLowerCase() === 'admin';
 
@@ -83,6 +94,11 @@ function App() {
     () => getQuotationValidationError(quotation, items),
     [quotation, items]
   );
+
+  // Once a missing detail is filled in, its message goes away or names the next one.
+  useEffect(() => {
+    setSaveStatus((current) => (isValidationMessage(current) ? quotationValidationError() : current));
+  }, [quotationValidationError]);
 
   const handleQuotationChange = (field, value) => {
     setQuotation((currentQuotation) => ({
@@ -578,6 +594,8 @@ function App() {
     page = <BusinessProfile profile={businessProfile} setProfile={setBusinessProfile} navigate={navigate} saveProfile={saveProfile} />;
   } else if (pathname.startsWith('/employees/')) {
     page = <EmployeeProfile pathname={pathname} navigate={navigate} />;
+  } else if (!Object.values(APP_ROUTES).includes(pathname)) {
+    page = <NotFound navigate={navigate} />;
   } else {
     page = <Dashboard profile={businessProfile} user={currentUser} navigate={navigate} startNewDocument={startNewDocument} savedDocuments={savedDocuments} openDocument={openSavedDocument} />;
   }

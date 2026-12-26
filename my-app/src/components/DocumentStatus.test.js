@@ -38,12 +38,13 @@ test('partially paid quotations show total, received, and pending amounts', () =
   expect(screen.getByText('Pending').closest('.payment-summary-pending').textContent).toContain('₹ 5,000');
 });
 
-test('quotations without partial payment do not show the payments section', () => {
+test('quotations show payments only once recorded, and paid ones can still be corrected', () => {
   const { rerender } = render(<DocumentStatus type="quotation" document={{ status: 'accepted', paymentStatus: 'unpaid', total: 10000, payments: [] }} onChange={jest.fn()} />);
   expect(screen.queryByText(/Payments recorded/)).not.toBeInTheDocument();
   expect(screen.queryByText('Total')).not.toBeInTheDocument();
   rerender(<DocumentStatus type="quotation" document={{ status: 'accepted', paymentStatus: 'paid', total: 10000, payments: [{ date: '2026-09-01', amount: 10000 }] }} onChange={jest.fn()} />);
-  expect(screen.queryByText(/Payments recorded/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove payment 1' })).toBeInTheDocument();
+  expect(screen.queryByText('Add payment')).not.toBeInTheDocument();
 });
 
 test('cancelled quotations hide the payment section', () => {
@@ -89,12 +90,13 @@ test('partially paid bills show total, received, and pending amounts', () => {
   expect(screen.getByText('Pending').closest('.payment-summary-pending').textContent).toContain('₹ 5,000');
 });
 
-test('bills without partial payment do not show the payments section', () => {
+test('bills show payments only once recorded, and paid ones can still be corrected', () => {
   const { rerender } = render(<DocumentStatus type="bill" document={{ status: 'issued', paymentStatus: 'unpaid', total: 10000, payments: [] }} onChange={jest.fn()} />);
   expect(screen.queryByText(/Payments recorded/)).not.toBeInTheDocument();
   expect(screen.queryByText('Total')).not.toBeInTheDocument();
   rerender(<DocumentStatus type="bill" document={{ status: 'issued', paymentStatus: 'paid', total: 10000, payments: [{ date: '2026-09-01', amount: 10000 }] }} onChange={jest.fn()} />);
-  expect(screen.queryByText(/Payments recorded/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove payment 1' })).toBeInTheDocument();
+  expect(screen.queryByText('Add payment')).not.toBeInTheDocument();
 });
 
 test('cancelled bills hide the payment section', () => {
@@ -102,4 +104,15 @@ test('cancelled bills hide the payment section', () => {
   expect(screen.queryByRole('combobox', { name: 'Payment status' })).not.toBeInTheDocument();
   expect(screen.queryByText(/Payments recorded/)).not.toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'bill status' })).toHaveValue('cancelled');
+});
+
+test('a payment larger than the balance is refused', () => {
+  const onChange = jest.fn();
+  render(<DocumentStatus type="bill" document={{ status: 'issued', paymentStatus: 'partially_paid', total: 5428, payments: [{ date: '2026-09-01', amount: 3428.5 }] }} onChange={onChange} />);
+  fireEvent.change(screen.getByLabelText('Payment amount'), { target: { value: '1999.51' } });
+  expect(screen.getByRole('alert')).toHaveTextContent('Only ₹ 1,999.5 is left to pay.');
+  expect(screen.getByText('Add payment')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Payment amount'), { target: { value: '1999.5' } });
+  fireEvent.click(screen.getByText('Add payment'));
+  expect(onChange.mock.calls[0][0].payments).toHaveLength(2);
 });

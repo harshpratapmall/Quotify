@@ -43,6 +43,8 @@ function Employees({ navigate, pathname }) {
   const [attendanceSaving, setAttendanceSaving] = useState('');
   const [attendanceDate, setAttendanceDate] = useState(currentDate);
 
+  const isOpen = pathname === APP_ROUTES.employees;
+
   const refreshEmployees = useCallback(async () => {
     const { response, data } = await listEmployees(searchTerm);
     if (!response.ok) {
@@ -52,14 +54,32 @@ function Employees({ navigate, pathname }) {
   }, [searchTerm]);
 
   useEffect(() => {
-    refreshEmployees().catch((error) => setMessage(error.message));
-  }, [refreshEmployees]);
+    if (isOpen) refreshEmployees().catch((error) => setMessage(error.message));
+  }, [isOpen, refreshEmployees]);
+  // Everything the Payroll and Attendance tabs show for the chosen month.
+  const refreshMonth = useCallback(async () => {
+    const load = async (fetcher, apply, failure) => {
+      try {
+        const { response, data } = await fetcher(payrollPeriod);
+        if (!response.ok) throw new Error(data?.error || failure);
+        apply(data);
+      } catch (error) {
+        setMessage(error.message || failure);
+      }
+    };
+    await Promise.all([
+      load(fetchPayrollOverview, setPayrollOverview, 'Unable to load payroll summary.'),
+      load(fetchPayrollRegister, setPayrollRegister, 'Unable to load payroll register.'),
+      load(fetchAttendanceRegister, setAttendanceRegister, 'Unable to load attendance.'),
+    ]);
+  }, [payrollPeriod]);
   const refreshAttendance = useCallback(async () => {
     const { response, data } = await fetchAttendanceRegister(payrollPeriod);
     if (!response.ok) throw new Error(data?.error || 'Unable to load attendance.');
     setAttendanceRegister(data);
   }, [payrollPeriod]);
-  useEffect(() => { fetchPayrollOverview(payrollPeriod).then(({ response, data }) => { if (response.ok) setPayrollOverview(data); else setMessage(data?.error || 'Unable to load payroll summary.'); }).catch(() => setMessage('Unable to load payroll summary.')); fetchPayrollRegister(payrollPeriod).then(({ response, data }) => { if (response.ok) setPayrollRegister(data); else setMessage(data?.error || 'Unable to load payroll register.'); }).catch(() => setMessage('Unable to load payroll register.')); refreshAttendance().catch((error) => setMessage(error.message)); }, [payrollPeriod, refreshAttendance]);
+  // Runs again on every return to this page, so changes made in a profile show up.
+  useEffect(() => { if (isOpen) refreshMonth(); }, [isOpen, refreshMonth]);
 
   const visibleEmployees = showInactive ? employees : employees.filter((employee) => employee.status !== 'inactive');
   const payrollRows = (payrollRegister?.employees || []).filter((row) => (
@@ -87,7 +107,7 @@ function Employees({ navigate, pathname }) {
       }
       setMessage(editingId ? 'Employee updated.' : 'Employee added.');
       resetForm();
-      await refreshEmployees();
+      await Promise.all([refreshEmployees(), refreshMonth()]);
     } catch {
       setMessage('Unable to save employee.');
     } finally {
@@ -113,7 +133,7 @@ function Employees({ navigate, pathname }) {
       }
       setMessage('Employee deleted.');
       resetForm();
-      await refreshEmployees();
+      await Promise.all([refreshEmployees(), refreshMonth()]);
     } catch {
       setMessage('Unable to delete employee. Please try again.');
     }
@@ -137,7 +157,7 @@ function Employees({ navigate, pathname }) {
     await refreshAttendance();
   };
 
-  if (pathname !== APP_ROUTES.employees) return null;
+  if (!isOpen) return null;
 
   return (
     <ModalOverlay onClose={() => navigate(APP_ROUTES.home)} backdropClass="form-modal-backdrop" sectionClass="form-card form-workspace-modal" sectionProps={{ 'aria-labelledby': 'employees-title' }}>

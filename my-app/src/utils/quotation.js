@@ -34,17 +34,26 @@ export const applyClientToQuotation = (quotation, client) => {
   };
 };
 
+const VALIDATION_MESSAGES = {
+  client: 'Enter a client name before continuing.',
+  project: 'Enter a project name before continuing.',
+  location: 'Enter a site location before continuing.',
+  items: 'Add at least one item with a description, quantity, and rate.',
+};
+
+export const isValidationMessage = (message) => Object.values(VALIDATION_MESSAGES).includes(message);
+
 export const getQuotationValidationError = (quotation, items) => {
-  if (!quotation.clientName.trim()) return 'Enter a client name before continuing.';
-  if (!quotation.projectName.trim()) return 'Enter a project name before continuing.';
-  if (!quotation.siteLocation.trim()) return 'Enter a site location before continuing.';
+  if (!quotation.clientName.trim()) return VALIDATION_MESSAGES.client;
+  if (!quotation.projectName.trim()) return VALIDATION_MESSAGES.project;
+  if (!quotation.siteLocation.trim()) return VALIDATION_MESSAGES.location;
 
   const hasPricedItem = items.some((item) => (
     item.description.trim() && Number(item.quantity) > 0 && Number(item.rate) > 0
   ));
 
   if (!hasPricedItem) {
-    return 'Add at least one item with a description, quantity, and rate.';
+    return VALIDATION_MESSAGES.items;
   }
 
   return '';

@@ -3,6 +3,8 @@ import ActionIcon from './ActionIcon';
 import ClientSelector from './ClientSelector';
 import ModalOverlay from './ModalOverlay';
 import SaveStatus from './SaveStatus';
+import { currency } from '../utils/formatters';
+import { isValidationMessage } from '../utils/quotation';
 import WorkspaceControls from './WorkspaceControls';
 import { ANALYTICS_EVENTS, trackAction } from '../utils/analytics';
 import { DOCUMENT_TYPES, documentCopy } from '../config/documents';
@@ -133,13 +135,13 @@ function QuotationWorkspaceModal({
                 </label>
                 <label>
                   <span className="line-item-label">Qty</span>
-                  <input type="number" min="0" inputMode="decimal" value={item.quantity} onChange={(event) => handleItemChange(index, 'quantity', event.target.value)} />
+                  <input type="number" min="0" step="any" inputMode="decimal" value={item.quantity} onChange={(event) => handleItemChange(index, 'quantity', event.target.value)} />
                 </label>
                 <label>
                   <span className="line-item-label">Rate</span>
-                  <input type="number" min="0" inputMode="decimal" value={item.rate} onChange={(event) => handleItemChange(index, 'rate', event.target.value)} placeholder="0" />
+                  <input type="number" min="0" step="any" inputMode="decimal" value={item.rate} onChange={(event) => handleItemChange(index, 'rate', event.target.value)} placeholder="0" />
                 </label>
-                <output className="line-item-amount" aria-label={`Item ${index + 1} amount`}>₹ {((Number(item.quantity) || 0) * (Number(item.rate) || 0)).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</output>
+                <output className="line-item-amount" aria-label={`Item ${index + 1} amount`}>{currency((Number(item.quantity) || 0) * (Number(item.rate) || 0))}</output>
                 <button type="button" className="remove-item-action" onClick={() => removeItem(index)} aria-label={`Remove item ${index + 1}`} title="Remove item" disabled={items.length === 1}>
                   <ActionIcon type="delete" />
                 </button>
@@ -169,22 +171,22 @@ function QuotationWorkspaceModal({
               <div className="summary-card">
                 <div>
                   <span>Subtotal</span>
-                  <strong>₹ {subtotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong>
+                  <strong>{currency(subtotal)}</strong>
                 </div>
                 <div>
                   <span>{includeGst ? `GST (${gstPercentage}%)` : 'GST (not included)'}</span>
-                  <strong>₹ {tax.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
+                  <strong>{currency(tax)}</strong>
                 </div>
                 <div className="summary-total">
                   <span>{copy.totalLabel}</span>
-                  <strong>₹ {total.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
+                  <strong>{currency(total)}</strong>
                 </div>
               </div>
             </div>
           </section>
 
-          <SaveStatus message={saveStatus} />
           <div className="footer-actions">
+            <SaveStatus message={saveStatus} className={isValidationMessage(saveStatus) ? 'is-error' : ''} />
             <button type="button" className="clean-slate-action" onClick={resetWorkspace}>
               Clean slate
             </button>

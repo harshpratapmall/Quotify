@@ -3,6 +3,7 @@ import ActionIcon from './ActionIcon';
 import StatusBadge from './StatusBadge';
 import { APP_ROUTES } from '../config/routes';
 import { DOCUMENT_TYPES, documentCopy } from '../config/documents';
+import { getTodayDate } from '../config/quotation';
 import { currency } from '../utils/formatters';
 import { getPaymentSummary, parsePayments } from '../utils/payments';
 import { ageReceivables, billsNeedingAttention, quotesNeedingFollowUp } from '../utils/receivables';
@@ -27,7 +28,7 @@ const receivedFor = (document) => {
 };
 
 // Figures shown on the overview. Exported for unit tests.
-export const summarizeDocuments = ({ quotation = [], bill = [] } = {}) => {
+export const summarizeDocuments = ({ quotation = [], bill = [] } = {}, today = getTodayDate()) => {
   const pipeline = quotation.filter((entry) => openPipelineStatuses.includes(entry.status));
   const liveBills = bill.filter((entry) => entry.status !== 'cancelled');
   const issuedBills = liveBills.filter((entry) => entry.status !== 'draft');
@@ -39,7 +40,7 @@ export const summarizeDocuments = ({ quotation = [], bill = [] } = {}) => {
     outstanding,
     unpaidBills: issuedBills.filter((entry) => entry.paymentStatus !== 'paid').length,
     collected: liveBills.reduce((sum, entry) => sum + receivedFor(entry), 0),
-    overdueCount: liveBills.filter((entry) => entry.paymentStatus === 'overdue').length,
+    overdueCount: billsNeedingAttention(bill, today).filter((entry) => entry.overdue).length,
   };
 };
 
